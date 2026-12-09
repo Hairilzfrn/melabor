@@ -1,0 +1,4939 @@
+This file is a merged representation of a subset of the codebase, containing specifically included files and files not matching ignore patterns, combined into a single document by Repomix.
+
+<file_summary>
+This section contains a summary of this file.
+
+<purpose>
+This file contains a packed representation of a subset of the repository's contents that is considered the most important context.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+</purpose>
+
+<file_format>
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Multiple file entries, each consisting of:
+  - File path as an attribute
+  - Full contents of the file
+</file_format>
+
+<usage_guidelines>
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+</usage_guidelines>
+
+<notes>
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Only files matching these patterns are included: src/main/**/*.html, src/main/**/*.java, src/main/**/*.js
+- Files matching these patterns are excluded: target/**
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+</notes>
+
+</file_summary>
+
+<directory_structure>
+src/
+  main/
+    java/
+      com/
+        example/
+          melabor/
+            api/
+              ApiExceptionHandler.java
+              ErrorResponse.java
+            chatbot/
+              AIHelper.java
+              AiLogStore.java
+              ChatRequest.java
+              ChatResponse.java
+              page.java
+            compare/
+              ComparisonResult.java
+              ComparisonRow.java
+              ComparisonService.java
+              page.java
+            data/
+              DataInitializer.java
+            exception/
+              AIServiceException.java
+              InvestmentDataException.java
+              InvestmentNotFoundException.java
+            home/
+              HomeController.java
+            library/
+              EstimateResponse.java
+              InvestmentRepository.java
+              page.java
+              SavedStore.java
+              SaveResponse.java
+            model/
+              AllocationRule.java
+              FixedUnitInvestment.java
+              Investment.java
+              MarketInvestment.java
+              RateBasedInvestment.java
+              RiskAnswer.java
+            recommend/
+              AllocationConfigLoader.java
+              AllocationFormula.java
+              Bucket.java
+              page.java
+              RiskScoringService.java
+              SuggestionHistoryStore.java
+              SuggestionRecord.java
+              SuggestionRequest.java
+              SuggestionResult.java
+              SuggestionService.java
+            roi/
+              page.java
+              RoiCalculator.java
+              RoiProjection.java
+            web/
+              PageRoutes.java
+            MelaborApplication.java
+    resources/
+      static/
+        chatbot/
+          page.html
+          page.js
+        compare/
+          page.html
+          page.js
+        library/
+          page.html
+          page.js
+        recommend/
+          page.html
+          page.js
+        roi/
+          page.html
+          page.js
+        globals.js
+        index.html
+        index.js
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path="src/main/java/com/example/melabor/api/ApiExceptionHandler.java">
+package com.example.melabor.api;
+
+import com.example.melabor.exception.AIServiceException;
+import com.example.melabor.exception.InvestmentDataException;
+import com.example.melabor.exception.InvestmentNotFoundException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+
+/** Turns exceptions into small JSON errors the frontend can display. */
+@RestControllerAdvice
+public class ApiExceptionHandler {
+
+    @ExceptionHandler(InvestmentNotFoundException.class)
+    public ResponseEntity<ErrorResponse> notFound(InvestmentNotFoundException exception) {
+        return body(HttpStatus.NOT_FOUND, exception.getMessage());
+    }
+
+    @ExceptionHandler(InvestmentDataException.class)
+    public ResponseEntity<ErrorResponse> dataProblem(InvestmentDataException exception) {
+        return body(HttpStatus.INTERNAL_SERVER_ERROR, exception.getMessage());
+    }
+
+    @ExceptionHandler(AIServiceException.class)
+    public ResponseEntity<ErrorResponse> aiProblem(AIServiceException exception) {
+        return body(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage());
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ErrorResponse> badInput(IllegalArgumentException exception) {
+        return body(HttpStatus.BAD_REQUEST, exception.getMessage());
+    }
+
+    @ExceptionHandler({
+        HttpMessageNotReadableException.class,
+        MissingServletRequestParameterException.class,
+        MethodArgumentTypeMismatchException.class
+    })
+    public ResponseEntity<ErrorResponse> unreadable(Exception exception) {
+        return body(HttpStatus.BAD_REQUEST, "The request body or parameters are not valid");
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ErrorResponse> missingPage(NoResourceFoundException exception) {
+        return body(HttpStatus.NOT_FOUND, "Page not found");
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorResponse> unexpected(Exception exception) {
+        exception.printStackTrace();
+        return body(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected server error");
+    }
+
+    private ResponseEntity<ErrorResponse> body(HttpStatus status, String message) {
+        return ResponseEntity.status(status).body(new ErrorResponse(message));
+    }
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/api/ErrorResponse.java">
+package com.example.melabor.api;
+
+public record ErrorResponse(String error) {
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/chatbot/AIHelper.java">
+package com.example.melabor.chatbot;
+
+import com.example.melabor.data.DataInitializer;
+import com.example.melabor.exception.AIServiceException;
+import com.example.melabor.library.InvestmentRepository;
+import com.example.melabor.model.Investment;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Locale;
+import org.springframework.stereotype.Component;
+
+/**
+ * The single AI entry point. It reads the key from data/config.txt (or the
+ * GOOGLE_STUDIO_API_KEY environment variable), calls Google AI Studio with
+ * HttpURLConnection, and parses the JSON reply with indexOf/substring so the
+ * project needs no JSON library. Every failure becomes AIServiceException.
+ */
+@Component
+public class AIHelper {
+
+    private static final String ENDPOINT =
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=";
+
+    private final InvestmentRepository repository;
+    private final DataInitializer data;
+
+    public AIHelper(InvestmentRepository repository, DataInitializer data) {
+        this.repository = repository;
+        this.data = data;
+    }
+
+    public String ask(String userMessage) {
+        String apiKey = readApiKey();
+        String prompt = buildPrompt(userMessage);
+        String payload = "{\"contents\":[{\"parts\":[{\"text\":\"" + jsonEscape(prompt) + "\"}]}],"
+                + "\"generationConfig\":{\"temperature\":0.4,\"maxOutputTokens\":450}}";
+
+        HttpURLConnection connection = null;
+        try {
+            URI uri = URI.create(ENDPOINT + URLEncoder.encode(apiKey, StandardCharsets.UTF_8));
+            connection = (HttpURLConnection) uri.toURL().openConnection();
+            connection.setRequestMethod("POST");
+            connection.setConnectTimeout(15_000);
+            connection.setReadTimeout(30_000);
+            connection.setDoOutput(true);
+            connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            connection.setRequestProperty("Accept", "application/json");
+
+            try (OutputStream output = connection.getOutputStream()) {
+                output.write(payload.getBytes(StandardCharsets.UTF_8));
+            }
+
+            int status = connection.getResponseCode();
+            InputStream stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
+            String body = readBody(stream);
+            if (status < 200 || status >= 300) {
+                throw new AIServiceException("AI service returned HTTP " + status + ": " + shorten(body));
+            }
+            String reply = extractText(body);
+            if (reply.isBlank()) {
+                throw new AIServiceException("AI service returned an empty reply");
+            }
+            return reply;
+        } catch (AIServiceException e) {
+            throw e;
+        } catch (IOException | RuntimeException e) {
+            throw new AIServiceException("Could not reach the AI service", e);
+        } finally {
+            if (connection != null) {
+                connection.disconnect();
+            }
+        }
+    }
+
+    private String readApiKey() {
+        String environmentKey = System.getenv("GOOGLE_STUDIO_API_KEY");
+        if (environmentKey != null && !environmentKey.isBlank()) {
+            return environmentKey.trim();
+        }
+        Path config = data.path("config.txt");
+        if (!Files.exists(config)) {
+            throw new AIServiceException("data/config.txt is missing");
+        }
+        String key = "";
+        try (BufferedReader reader = Files.newBufferedReader(config)) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                String trimmed = line.trim();
+                if (trimmed.startsWith("GOOGLE_STUDIO_API_KEY=")) {
+                    key = trimmed.substring("GOOGLE_STUDIO_API_KEY=".length()).trim();
+                    break;
+                }
+            }
+        } catch (IOException e) {
+            throw new AIServiceException("Could not read data/config.txt", e);
+        }
+        if (key.isEmpty() || key.equalsIgnoreCase("your-key-here") || key.startsWith("your-")) {
+            throw new AIServiceException("No Google AI Studio key is configured");
+        }
+        return key;
+    }
+
+    private String buildPrompt(String userMessage) {
+        StringBuilder prompt = new StringBuilder();
+        prompt.append("You are Melaboss, an educational assistant for Malaysian students learning about investments.\n");
+        prompt.append("Only name products that appear in the library below. Keep the answer under 180 words. ");
+        prompt.append("Use plain language, state that this is education and not licensed financial advice, ");
+        prompt.append("and never promise a return.\n\nInvestment library:\n");
+        Investment[] investments = repository.findAll();
+        for (int i = 0; i < investments.length; i++) {
+            Investment investment = investments[i];
+            prompt.append("- ").append(investment.getName())
+                    .append(" (").append(investment.getGroup())
+                    .append(", ").append(investment.getPlatform()).append("): ")
+                    .append(join(investment.getReturns(), " / "))
+                    .append("; risk ").append(investment.getRiskMin())
+                    .append("-").append(investment.getRiskMax()).append("/5; ")
+                    .append("minimum ").append(investment.getStartFrom()).append(".\n");
+        }
+        prompt.append("\nStudent question: ").append(userMessage);
+        return prompt.toString();
+    }
+
+    private String readBody(InputStream stream) throws IOException {
+        if (stream == null) {
+            return "";
+        }
+        StringBuilder body = new StringBuilder();
+        try (BufferedReader reader = new BufferedReader(
+                new java.io.InputStreamReader(stream, StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                body.append(line).append('\n');
+            }
+        }
+        return body.toString();
+    }
+
+    private String extractText(String json) {
+        int from = 0;
+        while (true) {
+            int key = json.indexOf("\"text\"", from);
+            if (key < 0) {
+                break;
+            }
+            int colon = json.indexOf(':', key + 6);
+            if (colon < 0) {
+                break;
+            }
+            int quote = json.indexOf('"', colon + 1);
+            if (quote < 0) {
+                break;
+            }
+
+            StringBuilder text = new StringBuilder();
+            boolean closed = false;
+            for (int i = quote + 1; i < json.length(); i++) {
+                char current = json.charAt(i);
+                if (current == '\\') {
+                    i++;
+                    if (i >= json.length()) {
+                        break;
+                    }
+                    char escaped = json.charAt(i);
+                    if (escaped == 'n') {
+                        text.append('\n');
+                    } else if (escaped == 't') {
+                        text.append('\t');
+                    } else if (escaped == 'r') {
+                        text.append('\r');
+                    } else if (escaped == '"') {
+                        text.append('"');
+                    } else if (escaped == '\\') {
+                        text.append('\\');
+                    } else if (escaped == '/') {
+                        text.append('/');
+                    } else if (escaped == 'u' && i + 4 < json.length()) {
+                        String hex = json.substring(i + 1, i + 5);
+                        try {
+                            text.append((char) Integer.parseInt(hex, 16));
+                        } catch (NumberFormatException ignored) {
+                            text.append("\\u").append(hex);
+                        }
+                        i += 4;
+                    } else {
+                        text.append(escaped);
+                    }
+                } else if (current == '"') {
+                    closed = true;
+                    break;
+                } else {
+                    text.append(current);
+                }
+            }
+            if (closed && !text.toString().isBlank()) {
+                return text.toString().trim();
+            }
+            from = quote + 1;
+        }
+        throw new AIServiceException("AI reply did not contain readable text");
+    }
+
+    private String jsonEscape(String value) {
+        StringBuilder escaped = new StringBuilder(value.length() + 32);
+        for (int i = 0; i < value.length(); i++) {
+            char current = value.charAt(i);
+            if (current == '"') {
+                escaped.append("\\\"");
+            } else if (current == '\\') {
+                escaped.append("\\\\");
+            } else if (current == '\n') {
+                escaped.append("\\n");
+            } else if (current == '\r') {
+                escaped.append("\\r");
+            } else if (current == '\t') {
+                escaped.append("\\t");
+            } else if (current < 0x20) {
+                escaped.append(String.format(Locale.ROOT, "\\u%04x", (int) current));
+            } else {
+                escaped.append(current);
+            }
+        }
+        return escaped.toString();
+    }
+
+    private String join(String[] parts, String separator) {
+        if (parts == null || parts.length == 0) {
+            return "-";
+        }
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < parts.length; i++) {
+            if (i > 0) {
+                text.append(separator);
+            }
+            text.append(parts[i]);
+        }
+        return text.toString();
+    }
+
+    private String shorten(String body) {
+        String singleLine = body.replace('\n', ' ').replace('\r', ' ').trim();
+        return singleLine.length() > 300 ? singleLine.substring(0, 300) : singleLine;
+    }
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/chatbot/AiLogStore.java">
+package com.example.melabor.chatbot;
+
+import com.example.melabor.data.DataInitializer;
+import com.example.melabor.exception.InvestmentDataException;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDateTime;
+import org.springframework.stereotype.Component;
+
+/** Appends every reply actually shown to the student to data/ai_log.txt. */
+@Component
+public class AiLogStore {
+
+    private final DataInitializer data;
+
+    public AiLogStore(DataInitializer data) {
+        this.data = data;
+    }
+
+    public synchronized void append(String userMessage, String reply) {
+        Path file = data.path("ai_log.txt");
+        String line = LocalDateTime.now().withNano(0)
+                + "|" + safe(userMessage)
+                + "|" + safe(reply);
+        try {
+            Files.writeString(file, line + System.lineSeparator(),
+                    java.nio.file.StandardOpenOption.CREATE,
+                    java.nio.file.StandardOpenOption.APPEND);
+        } catch (IOException e) {
+            throw new InvestmentDataException("Unable to append " + file, e);
+        }
+    }
+
+    private String safe(String value) {
+        if (value == null) {
+            return "";
+        }
+        String singleLine = value.replace("|", "/").replace("\r", " ").replace("\n", " ").trim();
+        return singleLine.length() > 4000 ? singleLine.substring(0, 4000) : singleLine;
+    }
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/chatbot/ChatRequest.java">
+package com.example.melabor.chatbot;
+
+public record ChatRequest(String message) {
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/chatbot/ChatResponse.java">
+package com.example.melabor.chatbot;
+
+public record ChatResponse(String reply, boolean fallback) {
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/chatbot/page.java">
+package com.example.melabor.chatbot;
+
+import com.example.melabor.exception.AIServiceException;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Feature 5 REST surface: a scoped chat with a clear offline fallback. */
+@RestController("chatbotPage")
+@RequestMapping("/api")
+public class page {
+
+    private static final String FALLBACK =
+            "Melaboss is offline right now because the AI key is missing or the AI service "
+            + "could not be reached. You can still use the Library, ROI, Compare and "
+            + "Recommendation pages. This tool gives educational information only, not licensed "
+            + "financial advice.";
+
+    private final AIHelper aiHelper;
+    private final AiLogStore logStore;
+
+    public page(AIHelper aiHelper, AiLogStore logStore) {
+        this.aiHelper = aiHelper;
+        this.logStore = logStore;
+    }
+
+    @PostMapping("/chat")
+    public ChatResponse chat(@RequestBody ChatRequest request) {
+        String message = request.message() == null ? "" : request.message().trim();
+        if (message.isEmpty()) {
+            throw new IllegalArgumentException("message must not be empty");
+        }
+        if (message.length() > 1000) {
+            throw new IllegalArgumentException("message must be 1000 characters or fewer");
+        }
+        try {
+            String reply = aiHelper.ask(message);
+            logStore.append(message, reply);
+            return new ChatResponse(reply, false);
+        } catch (AIServiceException e) {
+            System.err.println("AI fallback: " + e.getMessage());
+            logStore.append(message, FALLBACK);
+            return new ChatResponse(FALLBACK, true);
+        }
+    }
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/compare/ComparisonResult.java">
+package com.example.melabor.compare;
+
+public record ComparisonResult(String[] ids, String[] names, ComparisonRow[] rows) {
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/compare/ComparisonRow.java">
+package com.example.melabor.compare;
+
+public record ComparisonRow(String label, String[] values, Integer winnerIndex) {
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/compare/ComparisonService.java">
+package com.example.melabor.compare;
+
+import com.example.melabor.library.InvestmentRepository;
+import com.example.melabor.model.Investment;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.springframework.stereotype.Component;
+
+/**
+ * Builds one label row per attribute where every value array lines up with the
+ * requested investment ids. Rankable rows also carry the index of the single
+ * better value so the frontend never has to guess what "better" means.
+ */
+@Component
+public class ComparisonService {
+
+    private static final int MAX_COMPARE = 3;
+
+    private static final Pattern FIRST_NUMBER = Pattern.compile("\\d[\\d,]*\\.?\\d*");
+
+    private final InvestmentRepository repository;
+
+    public ComparisonService(InvestmentRepository repository) {
+        this.repository = repository;
+    }
+
+    public ComparisonResult compare(String[] ids) {
+        String[] requested = cleanIds(ids);
+        if (requested.length < 2) {
+            throw new IllegalArgumentException("Choose between 2 and 3 investments.");
+        }
+        if (requested.length > MAX_COMPARE) {
+            throw new IllegalArgumentException("Choose between 2 and 3 investments.");
+        }
+
+        Investment[] chosen = new Investment[requested.length];
+        String[] canonicalIds = new String[requested.length];
+        String[] names = new String[requested.length];
+        for (int i = 0; i < requested.length; i++) {
+            chosen[i] = repository.findById(requested[i]);
+            canonicalIds[i] = chosen[i].getId();
+            names[i] = chosen[i].getName();
+        }
+
+        ComparisonRow[] rows = new ComparisonRow[11];
+        rows[0] = row("Category", groupValues(chosen));
+        rows[1] = row("Platform", platformValues(chosen));
+        rows[2] = row("Shariah status", shariahValues(chosen));
+        rows[3] = rankedRow("Started from", startValues(chosen), startNumbers(chosen), true);
+        rows[4] = rankedRow("Expected returns", returnValues(chosen), returnNumbers(chosen), false);
+        rows[5] = rankedRow("Risk level", riskValues(chosen), riskNumbers(chosen), true);
+        rows[6] = row("Liquidity", liquidityValues(chosen));
+        rows[7] = row("Who can join", whoValues(chosen));
+        rows[8] = row("Eligibility", eligibilityValues(chosen));
+        rows[9] = row("Entry range", rangeValues(chosen));
+        rows[10] = row("Minimum entry options", minimumValues(chosen));
+
+        return new ComparisonResult(canonicalIds, names, rows);
+    }
+
+    private String[] cleanIds(String[] ids) {
+        if (ids == null || ids.length == 0) {
+            return new String[0];
+        }
+        int valid = 0;
+        for (int i = 0; i < ids.length; i++) {
+            if (ids[i] != null && !ids[i].trim().isEmpty()) {
+                valid++;
+            }
+        }
+        String[] cleaned = new String[valid];
+        int at = 0;
+        for (int i = 0; i < ids.length; i++) {
+            if (ids[i] != null && !ids[i].trim().isEmpty()) {
+                cleaned[at++] = ids[i].trim();
+            }
+        }
+        return cleaned;
+    }
+
+    private ComparisonRow row(String label, String[] values) {
+        return new ComparisonRow(label, values, null);
+    }
+
+    private ComparisonRow rankedRow(String label, String[] values, double[] numbers, boolean lowerWins) {
+        return new ComparisonRow(label, values, indexOfBest(numbers, lowerWins));
+    }
+
+    private Integer indexOfBest(double[] values, boolean lowerWins) {
+        if (values == null || values.length == 0) {
+            return null;
+        }
+        double best = values[0];
+        int winners = 1;
+        int winnerIndex = 0;
+        for (int i = 1; i < values.length; i++) {
+            boolean better = lowerWins ? values[i] < best : values[i] > best;
+            boolean tie = values[i] == best;
+            if (better) {
+                best = values[i];
+                winners = 1;
+                winnerIndex = i;
+            } else if (tie) {
+                winners++;
+            }
+        }
+        return winners == 1 ? winnerIndex : null;
+    }
+
+    private String[] groupValues(Investment[] chosen) {
+        String[] values = new String[chosen.length];
+        for (int i = 0; i < chosen.length; i++) {
+            values[i] = chosen[i].getGroup();
+        }
+        return values;
+    }
+
+    private String[] platformValues(Investment[] chosen) {
+        String[] values = new String[chosen.length];
+        for (int i = 0; i < chosen.length; i++) {
+            values[i] = chosen[i].getPlatform();
+        }
+        return values;
+    }
+
+    private String[] shariahValues(Investment[] chosen) {
+        String[] values = new String[chosen.length];
+        for (int i = 0; i < chosen.length; i++) {
+            values[i] = chosen[i].getShariahStatus() + " (" + chosen[i].getShariahType() + ")";
+        }
+        return values;
+    }
+
+    private String[] startValues(Investment[] chosen) {
+        String[] values = new String[chosen.length];
+        for (int i = 0; i < chosen.length; i++) {
+            values[i] = chosen[i].getStartFrom();
+        }
+        return values;
+    }
+
+    private double[] startNumbers(Investment[] chosen) {
+        double[] values = new double[chosen.length];
+        for (int i = 0; i < chosen.length; i++) {
+            values[i] = firstNumber(chosen[i].getStartFrom());
+        }
+        return values;
+    }
+
+    private String[] returnValues(Investment[] chosen) {
+        String[] values = new String[chosen.length];
+        for (int i = 0; i < chosen.length; i++) {
+            values[i] = join(chosen[i].getReturns(), " / ");
+        }
+        return values;
+    }
+
+    private double[] returnNumbers(Investment[] chosen) {
+        double[] values = new double[chosen.length];
+        for (int i = 0; i < chosen.length; i++) {
+            values[i] = (chosen[i].getReturnLow() + chosen[i].getReturnHigh()) / 2.0;
+        }
+        return values;
+    }
+
+    private String[] riskValues(Investment[] chosen) {
+        String[] values = new String[chosen.length];
+        for (int i = 0; i < chosen.length; i++) {
+            values[i] = riskLabel(chosen[i].getRiskMin(), chosen[i].getRiskMax())
+                    + " (" + chosen[i].getRiskMin() + "-" + chosen[i].getRiskMax() + " / 5)";
+        }
+        return values;
+    }
+
+    private double[] riskNumbers(Investment[] chosen) {
+        double[] values = new double[chosen.length];
+        for (int i = 0; i < chosen.length; i++) {
+            values[i] = (chosen[i].getRiskMin() + chosen[i].getRiskMax()) / 2.0;
+        }
+        return values;
+    }
+
+    private String[] liquidityValues(Investment[] chosen) {
+        String[] values = new String[chosen.length];
+        for (int i = 0; i < chosen.length; i++) {
+            values[i] = chosen[i].getLiquidity();
+        }
+        return values;
+    }
+
+    private String[] whoValues(Investment[] chosen) {
+        String[] values = new String[chosen.length];
+        for (int i = 0; i < chosen.length; i++) {
+            values[i] = chosen[i].getWhoCanJoin();
+        }
+        return values;
+    }
+
+    private String[] eligibilityValues(Investment[] chosen) {
+        String[] values = new String[chosen.length];
+        for (int i = 0; i < chosen.length; i++) {
+            values[i] = join(chosen[i].getEligibility(), ", ");
+        }
+        return values;
+    }
+
+    private String[] rangeValues(Investment[] chosen) {
+        String[] values = new String[chosen.length];
+        for (int i = 0; i < chosen.length; i++) {
+            values[i] = formatRm(chosen[i].getMinAmount()) + " - " + formatRm(chosen[i].getMaxAmount());
+        }
+        return values;
+    }
+
+    private String[] minimumValues(Investment[] chosen) {
+        String[] values = new String[chosen.length];
+        for (int i = 0; i < chosen.length; i++) {
+            values[i] = join(chosen[i].getMinimumEntry(), ", ");
+        }
+        return values;
+    }
+
+    private double firstNumber(String text) {
+        if (text == null) {
+            return Double.MAX_VALUE;
+        }
+        Matcher matcher = FIRST_NUMBER.matcher(text);
+        if (!matcher.find()) {
+            return Double.MAX_VALUE;
+        }
+        try {
+            return Double.parseDouble(matcher.group().replace(",", ""));
+        } catch (NumberFormatException e) {
+            return Double.MAX_VALUE;
+        }
+    }
+
+    private String join(String[] parts, String separator) {
+        if (parts == null || parts.length == 0) {
+            return "-";
+        }
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < parts.length; i++) {
+            if (i > 0) {
+                text.append(separator);
+            }
+            text.append(parts[i]);
+        }
+        return text.toString();
+    }
+
+    private String riskLabel(int min, int max) {
+        if (max <= 2) {
+            return "Low";
+        }
+        if (min >= 5) {
+            return "Very high";
+        }
+        if (min >= 4) {
+            return "High";
+        }
+        return "Medium";
+    }
+
+    private String formatRm(double value) {
+        return String.format(Locale.ROOT, "RM%,.0f", value);
+    }
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/compare/page.java">
+package com.example.melabor.compare;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Feature 3 REST surface: side-by-side attributes for two or more ids. */
+@RestController("comparePage")
+@RequestMapping("/api")
+public class page {
+
+    private final ComparisonService comparisonService;
+
+    public page(ComparisonService comparisonService) {
+        this.comparisonService = comparisonService;
+    }
+
+    @GetMapping("/compare")
+    public ComparisonResult compare(@RequestParam(defaultValue = "") String ids) {
+        return comparisonService.compare(ids.split(","));
+    }
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/data/DataInitializer.java">
+package com.example.melabor.data;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+/**
+ * Owns the data directory. Files are seeded once from the classpath so a packaged
+ * jar still starts with usable data, then every feature reads and writes the
+ * plain-text files in app.data-dir.
+ */
+@Component
+public class DataInitializer {
+
+    private static final String CONFIG_TEMPLATE =
+            "# Get a free key from Google AI Studio, then paste it after the equals sign.\n"
+            + "# The chatbot works without a key by showing a clear offline fallback reply.\n"
+            + "GOOGLE_STUDIO_API_KEY=\n";
+
+    private static final String HISTORY_HEADER =
+            "# timestamp|amount|profile|score|riskFreeAmt|asbAmt|goldAmt\n";
+
+    private static final String AI_LOG_HEADER = "# timestamp|userMessage|aiReply\n";
+
+    private final Path dataDir;
+
+    public DataInitializer(@Value("${app.data-dir:data}") String dataDir) {
+        this.dataDir = Paths.get(dataDir).toAbsolutePath().normalize();
+        initialize();
+    }
+
+    public Path path(String fileName) {
+        return dataDir.resolve(fileName);
+    }
+
+    public Path getDataDir() {
+        return dataDir;
+    }
+
+    private void initialize() {
+        try {
+            Files.createDirectories(dataDir);
+        } catch (IOException e) {
+            throw new IllegalStateException("Cannot create data directory " + dataDir, e);
+        }
+        copySeed("investments.txt");
+        copySeed("allocation-config.txt");
+        createText("config.txt", CONFIG_TEMPLATE);
+        createText("saved.txt", "");
+        createText("suggestion_history.txt", HISTORY_HEADER);
+        createText("ai_log.txt", AI_LOG_HEADER);
+    }
+
+    private void copySeed(String fileName) {
+        Path target = path(fileName);
+        if (Files.exists(target)) {
+            return;
+        }
+        try (InputStream input = getClass().getResourceAsStream("/seed/" + fileName)) {
+            if (input == null) {
+                throw new IllegalStateException("Missing bundled seed /seed/" + fileName);
+            }
+            Files.copy(input, target);
+        } catch (IOException e) {
+            throw new IllegalStateException("Cannot seed " + target, e);
+        }
+    }
+
+    private void createText(String fileName, String content) {
+        Path target = path(fileName);
+        if (Files.exists(target)) {
+            return;
+        }
+        try {
+            Files.writeString(target, content);
+        } catch (IOException e) {
+            throw new IllegalStateException("Cannot create " + target, e);
+        }
+    }
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/exception/AIServiceException.java">
+package com.example.melabor.exception;
+
+/**
+ * The mandatory AI failure exception. AIHelper throws it for a missing key,
+ * a network error or an unreadable reply so the caller can show a clear
+ * fallback message instead of pretending an answer came from the model.
+ */
+public class AIServiceException extends RuntimeException {
+
+    public AIServiceException(String message) {
+        super(message);
+    }
+
+    public AIServiceException(String message, Throwable cause) {
+        super(message, cause);
+    }
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/exception/InvestmentDataException.java">
+package com.example.melabor.exception;
+
+/** Thrown when a row in a plain-text data file cannot be parsed. */
+public class InvestmentDataException extends RuntimeException {
+
+    public InvestmentDataException(String message) {
+        super(message);
+    }
+
+    public InvestmentDataException(String message, Throwable cause) {
+        super(message, cause);
+    }
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/exception/InvestmentNotFoundException.java">
+package com.example.melabor.exception;
+
+/** Thrown when an API caller asks for an investment id that is not in the library. */
+public class InvestmentNotFoundException extends RuntimeException {
+
+    private final String investmentId;
+
+    public InvestmentNotFoundException(String investmentId) {
+        super("Investment not found: " + investmentId);
+        this.investmentId = investmentId;
+    }
+
+    public String getInvestmentId() {
+        return investmentId;
+    }
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/home/HomeController.java">
+package com.example.melabor.home;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
+
+/** Serves the new Apple-style introduction page at the site root. */
+@Controller
+public class HomeController {
+
+    @GetMapping("/")
+    public String home() {
+        return "forward:/index.html";
+    }
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/library/EstimateResponse.java">
+package com.example.melabor.library;
+
+public record EstimateResponse(
+        String id,
+        boolean canEstimate,
+        double amount,
+        double low,
+        double high,
+        String message) {
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/library/InvestmentRepository.java">
+package com.example.melabor.library;
+
+import com.example.melabor.data.DataInitializer;
+import com.example.melabor.exception.InvestmentDataException;
+import com.example.melabor.exception.InvestmentNotFoundException;
+import com.example.melabor.model.FixedUnitInvestment;
+import com.example.melabor.model.Investment;
+import com.example.melabor.model.MarketInvestment;
+import com.example.melabor.model.RateBasedInvestment;
+import jakarta.annotation.PostConstruct;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Locale;
+import org.springframework.stereotype.Repository;
+
+/**
+ * Loads data/investments.txt once at startup. The guideline forbids Java
+ * Collections, so rows live in a growable Investment[] plus a count and every
+ * lookup is a plain indexed loop.
+ */
+@Repository
+public class InvestmentRepository {
+
+    private final DataInitializer data;
+    private Investment[] investments = new Investment[16];
+    private int count = 0;
+
+    public InvestmentRepository(DataInitializer data) {
+        this.data = data;
+    }
+
+    @PostConstruct
+    public void load() {
+        Path file = data.path("investments.txt");
+        try (BufferedReader reader = Files.newBufferedReader(file)) {
+            String line;
+            int lineNumber = 0;
+            while ((line = reader.readLine()) != null) {
+                lineNumber++;
+                String trimmed = line.trim();
+                if (trimmed.isEmpty() || trimmed.startsWith("#")) {
+                    continue;
+                }
+                try {
+                    add(parseRow(trimmed));
+                } catch (InvestmentDataException e) {
+                    System.err.println("Skipping investments.txt line " + lineNumber + ": " + e.getMessage());
+                }
+            }
+        } catch (IOException e) {
+            throw new InvestmentDataException("Unable to read " + file, e);
+        }
+    }
+
+    public int count() {
+        return count;
+    }
+
+    public Investment[] findAll() {
+        Investment[] copy = new Investment[count];
+        System.arraycopy(investments, 0, copy, 0, count);
+        return copy;
+    }
+
+    public Investment findById(String id) {
+        if (id != null) {
+            for (int i = 0; i < count; i++) {
+                if (investments[i].getId().equalsIgnoreCase(id)) {
+                    return investments[i];
+                }
+            }
+        }
+        throw new InvestmentNotFoundException(id == null ? "" : id);
+    }
+
+    public Investment[] filter(String filter) {
+        if (filter == null || filter.isBlank() || filter.equalsIgnoreCase("all")) {
+            return findAll();
+        }
+        String value = filter.trim().toLowerCase(Locale.ROOT);
+        int matches = 0;
+        for (int i = 0; i < count; i++) {
+            if (matches(investments[i], value)) {
+                matches++;
+            }
+        }
+        Investment[] result = new Investment[matches];
+        int at = 0;
+        for (int i = 0; i < count; i++) {
+            if (matches(investments[i], value)) {
+                result[at++] = investments[i];
+            }
+        }
+        return result;
+    }
+
+    private boolean matches(Investment investment, String value) {
+        if (value.equals("shariah")) {
+            return "Shariah".equalsIgnoreCase(investment.getShariahStatus());
+        }
+        if (value.equals("low-risk")) {
+            return investment.getRiskMax() <= 2;
+        }
+        if (value.equals("high-risk")) {
+            return investment.getRiskMin() >= 4;
+        }
+        return investment.getGroup() != null
+                && investment.getGroup().toLowerCase(Locale.ROOT).contains(value);
+    }
+
+    private void add(Investment investment) {
+        if (count == investments.length) {
+            Investment[] grown = new Investment[investments.length * 2];
+            System.arraycopy(investments, 0, grown, 0, count);
+            investments = grown;
+        }
+        investments[count++] = investment;
+    }
+
+    private Investment parseRow(String line) {
+        String[] parts = line.split("\\|", -1);
+        if (parts.length != 20) {
+            throw new InvestmentDataException("expected 20 columns but found " + parts.length);
+        }
+        Investment investment = createType(clean(parts[1]));
+        investment.setId(clean(parts[0]));
+        if (investment.getId().isEmpty()) {
+            throw new InvestmentDataException("id is empty");
+        }
+        investment.setName(clean(parts[2]));
+        investment.setGroup(clean(parts[3]));
+        investment.setPlatform(clean(parts[4]));
+        investment.setShariahType(clean(parts[5]));
+        investment.setShariahStatus(clean(parts[6]));
+        investment.setStartFrom(clean(parts[7]));
+        investment.setMinimumEntry(list(parts[8]));
+        investment.setReturns(list(parts[9]));
+        investment.setReturnLow(number(parts[10], "returnLow"));
+        investment.setReturnHigh(number(parts[11], "returnHigh"));
+        investment.setRiskMin(integer(parts[12], "riskMin"));
+        investment.setRiskMax(integer(parts[13], "riskMax"));
+        investment.setRiskSummary(clean(parts[14]));
+        investment.setLiquidity(clean(parts[15]));
+        investment.setWhoCanJoin(clean(parts[16]));
+        investment.setEligibility(list(parts[17]));
+        investment.setMinAmount(number(parts[18], "minAmount"));
+        investment.setMaxAmount(number(parts[19], "maxAmount"));
+        validate(investment);
+        return investment;
+    }
+
+    private Investment createType(String type) {
+        if ("FIXED_UNIT".equals(type)) {
+            return new FixedUnitInvestment();
+        }
+        if ("RATE_BASED".equals(type)) {
+            return new RateBasedInvestment();
+        }
+        if ("MARKET".equals(type)) {
+            return new MarketInvestment();
+        }
+        throw new InvestmentDataException("unknown type '" + type + "'");
+    }
+
+    private void validate(Investment investment) {
+        if (investment.getRiskMin() < 1 || investment.getRiskMax() > 5
+                || investment.getRiskMin() > investment.getRiskMax()) {
+            throw new InvestmentDataException("risk range must be inside 1-5 for " + investment.getId());
+        }
+        if (investment.getMaxAmount() < investment.getMinAmount()) {
+            throw new InvestmentDataException("maxAmount is below minAmount for " + investment.getId());
+        }
+    }
+
+    private String clean(String raw) {
+        return raw == null ? "" : raw.trim();
+    }
+
+    private double number(String raw, String field) {
+        try {
+            return Double.parseDouble(clean(raw));
+        } catch (NumberFormatException e) {
+            throw new InvestmentDataException("invalid " + field + " value '" + raw + "'", e);
+        }
+    }
+
+    private int integer(String raw, String field) {
+        try {
+            return Integer.parseInt(clean(raw));
+        } catch (NumberFormatException e) {
+            throw new InvestmentDataException("invalid " + field + " value '" + raw + "'", e);
+        }
+    }
+
+    private String[] list(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return new String[0];
+        }
+        String[] parts = raw.split(";", -1);
+        int size = 0;
+        for (int i = 0; i < parts.length; i++) {
+            if (!parts[i].isBlank()) {
+                size++;
+            }
+        }
+        String[] values = new String[size];
+        int at = 0;
+        for (int i = 0; i < parts.length; i++) {
+            if (!parts[i].isBlank()) {
+                values[at++] = parts[i].trim();
+            }
+        }
+        return values;
+    }
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/library/page.java">
+package com.example.melabor.library;
+
+import com.example.melabor.model.Investment;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Feature 1 REST surface: the library, one-year estimates and saved ids. */
+@RestController("libraryPage")
+@RequestMapping("/api")
+public class page {
+
+    private final InvestmentRepository repository;
+    private final SavedStore savedStore;
+
+    public page(InvestmentRepository repository, SavedStore savedStore) {
+        this.repository = repository;
+        this.savedStore = savedStore;
+    }
+
+    @GetMapping("/investments")
+    public Investment[] investments(@RequestParam(defaultValue = "all") String filter) {
+        return repository.filter(filter);
+    }
+
+    @GetMapping("/investments/{id}")
+    public Investment investment(@PathVariable String id) {
+        return repository.findById(id);
+    }
+
+    @GetMapping("/investments/{id}/estimate")
+    public EstimateResponse estimate(@PathVariable String id, @RequestParam double amount) {
+        Investment investment = repository.findById(id);
+        if (!Double.isFinite(amount) || amount <= 0) {
+            throw new IllegalArgumentException("amount must be greater than 0");
+        }
+        if (amount > 1_000_000_000) {
+            throw new IllegalArgumentException("amount is too large");
+        }
+        double[] estimate = investment.estimateOneYear(amount);
+        if (estimate.length == 0) {
+            return new EstimateResponse(
+                    investment.getId(), false, amount, 0, 0,
+                    "This product has no promised return. Use the ROI projection for a range.");
+        }
+        return new EstimateResponse(
+                investment.getId(), true, amount,
+                round2(estimate[0]), round2(estimate[1]),
+                "Estimated value after one year.");
+    }
+
+    @PostMapping("/investments/{id}/save")
+    public SaveResponse save(@PathVariable String id) {
+        Investment investment = repository.findById(id);
+        savedStore.save(investment.getId());
+        return new SaveResponse(investment.getId(), true);
+    }
+
+    @DeleteMapping("/investments/{id}/save")
+    public SaveResponse unsave(@PathVariable String id) {
+        Investment investment = repository.findById(id);
+        savedStore.remove(investment.getId());
+        return new SaveResponse(investment.getId(), false);
+    }
+
+    @GetMapping("/saved")
+    public String[] saved() {
+        return savedStore.readIds();
+    }
+
+    private static double round2(double value) {
+        return Math.round(value * 100.0) / 100.0;
+    }
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/library/SavedStore.java">
+package com.example.melabor.library;
+
+import com.example.melabor.data.DataInitializer;
+import com.example.melabor.exception.InvestmentDataException;
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.springframework.stereotype.Component;
+
+/** Reads and writes data/saved.txt, one investment id per line. */
+@Component
+public class SavedStore {
+
+    private final DataInitializer data;
+
+    public SavedStore(DataInitializer data) {
+        this.data = data;
+    }
+
+    public synchronized String[] readIds() {
+        Path file = data.path("saved.txt");
+        if (!Files.exists(file)) {
+            return new String[0];
+        }
+        String[] ids = new String[16];
+        int count = 0;
+        try (BufferedReader reader = Files.newBufferedReader(file)) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                String id = line.trim();
+                if (id.isEmpty() || id.startsWith("#")) {
+                    continue;
+                }
+                if (count == ids.length) {
+                    String[] grown = new String[ids.length * 2];
+                    System.arraycopy(ids, 0, grown, 0, count);
+                    ids = grown;
+                }
+                ids[count++] = id;
+            }
+        } catch (IOException e) {
+            throw new InvestmentDataException("Unable to read " + file, e);
+        }
+        String[] result = new String[count];
+        System.arraycopy(ids, 0, result, 0, count);
+        return result;
+    }
+
+    public synchronized boolean isSaved(String id) {
+        String[] ids = readIds();
+        for (int i = 0; i < ids.length; i++) {
+            if (ids[i].equalsIgnoreCase(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public synchronized void save(String id) {
+        if (isSaved(id)) {
+            return;
+        }
+        String[] ids = readIds();
+        String[] next = new String[ids.length + 1];
+        System.arraycopy(ids, 0, next, 0, ids.length);
+        next[ids.length] = id;
+        write(next);
+    }
+
+    public synchronized void remove(String id) {
+        String[] ids = readIds();
+        int keep = 0;
+        for (int i = 0; i < ids.length; i++) {
+            if (!ids[i].equalsIgnoreCase(id)) {
+                keep++;
+            }
+        }
+        String[] next = new String[keep];
+        int at = 0;
+        for (int i = 0; i < ids.length; i++) {
+            if (!ids[i].equalsIgnoreCase(id)) {
+                next[at++] = ids[i];
+            }
+        }
+        write(next);
+    }
+
+    public synchronized void clear() {
+        write(new String[0]);
+    }
+
+    private void write(String[] ids) {
+        Path file = data.path("saved.txt");
+        try (BufferedWriter writer = Files.newBufferedWriter(file)) {
+            for (int i = 0; i < ids.length; i++) {
+                writer.write(ids[i]);
+                writer.newLine();
+            }
+        } catch (IOException e) {
+            throw new InvestmentDataException("Unable to write " + file, e);
+        }
+    }
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/library/SaveResponse.java">
+package com.example.melabor.library;
+
+public record SaveResponse(String id, boolean saved) {
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/model/AllocationRule.java">
+package com.example.melabor.model;
+
+/** One row of data/allocation-config.txt: a risk profile and its percentage split. */
+public class AllocationRule {
+
+    private String profile;
+    private int minScore;
+    private int maxScore;
+    private int riskFreePct;
+    private int asbPct;
+    private int tabungHajiPct;
+    private int goldPct;
+
+    public String getProfile() {
+        return profile;
+    }
+
+    public void setProfile(String profile) {
+        this.profile = profile;
+    }
+
+    public int getMinScore() {
+        return minScore;
+    }
+
+    public void setMinScore(int minScore) {
+        this.minScore = minScore;
+    }
+
+    public int getMaxScore() {
+        return maxScore;
+    }
+
+    public void setMaxScore(int maxScore) {
+        this.maxScore = maxScore;
+    }
+
+    public int getRiskFreePct() {
+        return riskFreePct;
+    }
+
+    public void setRiskFreePct(int riskFreePct) {
+        this.riskFreePct = riskFreePct;
+    }
+
+    public int getAsbPct() {
+        return asbPct;
+    }
+
+    public void setAsbPct(int asbPct) {
+        this.asbPct = asbPct;
+    }
+
+    public int getTabungHajiPct() {
+        return tabungHajiPct;
+    }
+
+    public void setTabungHajiPct(int tabungHajiPct) {
+        this.tabungHajiPct = tabungHajiPct;
+    }
+
+    public int getGoldPct() {
+        return goldPct;
+    }
+
+    public void setGoldPct(int goldPct) {
+        this.goldPct = goldPct;
+    }
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/model/FixedUnitInvestment.java">
+package com.example.melabor.model;
+
+/**
+ * Fixed-price unit trusts (ASB and ASM) have a locked RM1.00 unit price, so the
+ * amount buys units at RM1.00 and the units grow by the declared dividend.
+ */
+
+public class FixedUnitInvestment extends Investment {
+
+    private static final double UNIT_PRICE = 1.00;
+
+    @Override
+    public double[] estimateOneYear(double amount) {
+        if (amount <= 0) {
+            return new double[] {0.0, 0.0};
+        }
+        double units = Math.floor(amount / UNIT_PRICE);
+        double invested = units * UNIT_PRICE;
+        return new double[] {
+            invested * (1.0 + getReturnLow() / 100.0),
+            invested * (1.0 + getReturnHigh() / 100.0)
+        };
+    }
+
+    @Override
+    public String returnType() {
+        return "FIXED_UNIT";
+    }
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/model/Investment.java">
+package com.example.melabor.model;
+
+/**
+ * Shared data for every investment in the library. Each concrete type decides
+ * how a one-year estimate is produced, which keeps the maths next to the data
+ * it describes while the API can treat every row the same way.
+ */
+
+public abstract class Investment {
+
+    private String id;
+    private String name;
+    private String group;
+    private String platform;
+    private String shariahType;
+    private String shariahStatus;
+    private String startFrom;
+    private String[] minimumEntry = new String[0];
+    private String[] returns = new String[0];
+    private double returnLow;
+    private double returnHigh;
+    private int riskMin;
+    private int riskMax;
+    private String riskSummary;
+    private String liquidity;
+    private String whoCanJoin;
+    private String[] eligibility = new String[0];
+    private double minAmount;
+    private double maxAmount;
+
+    public abstract double[] estimateOneYear(double amount);
+
+    public abstract String returnType();
+
+    public String getReturnType() {
+        return returnType();
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    public void setId(String id) {
+        this.id = id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getGroup() {
+        return group;
+    }
+
+    public void setGroup(String group) {
+        this.group = group;
+    }
+
+    public String getPlatform() {
+        return platform;
+    }
+
+    public void setPlatform(String platform) {
+        this.platform = platform;
+    }
+
+    public String getShariahType() {
+        return shariahType;
+    }
+
+    public void setShariahType(String shariahType) {
+        this.shariahType = shariahType;
+    }
+
+    public String getShariahStatus() {
+        return shariahStatus;
+    }
+
+    public void setShariahStatus(String shariahStatus) {
+        this.shariahStatus = shariahStatus;
+    }
+
+    public String getStartFrom() {
+        return startFrom;
+    }
+
+    public void setStartFrom(String startFrom) {
+        this.startFrom = startFrom;
+    }
+
+    public String[] getMinimumEntry() {
+        return minimumEntry;
+    }
+
+    public void setMinimumEntry(String[] minimumEntry) {
+        this.minimumEntry = minimumEntry == null ? new String[0] : minimumEntry;
+    }
+
+    public String[] getReturns() {
+        return returns;
+    }
+
+    public void setReturns(String[] returns) {
+        this.returns = returns == null ? new String[0] : returns;
+    }
+
+    public double getReturnLow() {
+        return returnLow;
+    }
+
+    public void setReturnLow(double returnLow) {
+        this.returnLow = returnLow;
+    }
+
+    public double getReturnHigh() {
+        return returnHigh;
+    }
+
+    public void setReturnHigh(double returnHigh) {
+        this.returnHigh = returnHigh;
+    }
+
+    public int getRiskMin() {
+        return riskMin;
+    }
+
+    public void setRiskMin(int riskMin) {
+        this.riskMin = riskMin;
+    }
+
+    public int getRiskMax() {
+        return riskMax;
+    }
+
+    public void setRiskMax(int riskMax) {
+        this.riskMax = riskMax;
+    }
+
+    public String getRiskSummary() {
+        return riskSummary;
+    }
+
+    public void setRiskSummary(String riskSummary) {
+        this.riskSummary = riskSummary;
+    }
+
+    public String getLiquidity() {
+        return liquidity;
+    }
+
+    public void setLiquidity(String liquidity) {
+        this.liquidity = liquidity;
+    }
+
+    public String getWhoCanJoin() {
+        return whoCanJoin;
+    }
+
+    public void setWhoCanJoin(String whoCanJoin) {
+        this.whoCanJoin = whoCanJoin;
+    }
+
+    public String[] getEligibility() {
+        return eligibility;
+    }
+
+    public void setEligibility(String[] eligibility) {
+        this.eligibility = eligibility == null ? new String[0] : eligibility;
+    }
+
+    public double getMinAmount() {
+        return minAmount;
+    }
+
+    public void setMinAmount(double minAmount) {
+        this.minAmount = minAmount;
+    }
+
+    public double getMaxAmount() {
+        return maxAmount;
+    }
+
+    public void setMaxAmount(double maxAmount) {
+        this.maxAmount = maxAmount;
+    }
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/model/MarketInvestment.java">
+package com.example.melabor.model;
+
+/**
+ * Market-linked products (gold, equity funds, ETFs, crypto) have no promised
+ * return, so the API reports canEstimate=false instead of inventing a figure.
+ * The ROI page can still project using the recorded range.
+ */
+public class MarketInvestment extends Investment {
+
+    @Override
+    public double[] estimateOneYear(double amount) {
+        return new double[0];
+    }
+
+    @Override
+    public String returnType() {
+        return "MARKET";
+    }
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/model/RateBasedInvestment.java">
+package com.example.melabor.model;
+
+/**
+ * Savings, fixed deposits and money market funds quote an annual rate, so the
+ * estimate is simple one-year compounding at the low and high rate.
+ */
+public class RateBasedInvestment extends Investment {
+
+    @Override
+    public double[] estimateOneYear(double amount) {
+        if (amount <= 0) {
+            return new double[] {0.0, 0.0};
+        }
+        return new double[] {
+            amount * (1.0 + getReturnLow() / 100.0),
+            amount * (1.0 + getReturnHigh() / 100.0)
+        };
+    }
+
+    @Override
+    public String returnType() {
+        return "RATE_BASED";
+    }
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/model/RiskAnswer.java">
+package com.example.melabor.model;
+
+/** One scored answer in the six-question risk quiz. */
+public class RiskAnswer {
+
+    private int questionId;
+    private int points;
+
+    public RiskAnswer() {
+    }
+
+    public RiskAnswer(int questionId, int points) {
+        this.questionId = questionId;
+        this.points = points;
+    }
+
+    public int getQuestionId() {
+        return questionId;
+    }
+
+    public void setQuestionId(int questionId) {
+        this.questionId = questionId;
+    }
+
+    public int getPoints() {
+        return points;
+    }
+
+    public void setPoints(int points) {
+        this.points = points;
+    }
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/recommend/AllocationConfigLoader.java">
+package com.example.melabor.recommend;
+
+import com.example.melabor.data.DataInitializer;
+import com.example.melabor.exception.InvestmentDataException;
+import com.example.melabor.model.AllocationRule;
+import jakarta.annotation.PostConstruct;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Locale;
+import org.springframework.stereotype.Component;
+
+/** Loads data/allocation-config.txt into an AllocationRule[] (arrays only). */
+@Component
+public class AllocationConfigLoader {
+
+    private final DataInitializer data;
+    private AllocationRule[] rules = new AllocationRule[8];
+    private int count = 0;
+
+    public AllocationConfigLoader(DataInitializer data) {
+        this.data = data;
+    }
+
+    @PostConstruct
+    public void load() {
+        Path file = data.path("allocation-config.txt");
+        try (BufferedReader reader = Files.newBufferedReader(file)) {
+            String line;
+            int lineNumber = 0;
+            while ((line = reader.readLine()) != null) {
+                lineNumber++;
+                String trimmed = line.trim();
+                if (trimmed.isEmpty() || trimmed.startsWith("#")) {
+                    continue;
+                }
+                try {
+                    add(parse(trimmed));
+                } catch (InvestmentDataException e) {
+                    throw new InvestmentDataException(
+                            "Invalid allocation-config.txt line " + lineNumber + ": " + e.getMessage(), e);
+                }
+            }
+        } catch (IOException e) {
+            throw new InvestmentDataException("Unable to read " + file, e);
+        }
+        if (count == 0) {
+            throw new InvestmentDataException("allocation-config.txt has no rules");
+        }
+    }
+
+    public AllocationRule[] all() {
+        AllocationRule[] copy = new AllocationRule[count];
+        System.arraycopy(rules, 0, copy, 0, count);
+        return copy;
+    }
+
+    public AllocationRule ruleFor(String profile) {
+        for (int i = 0; i < count; i++) {
+            if (rules[i].getProfile().equalsIgnoreCase(profile)) {
+                return rules[i];
+            }
+        }
+        throw new InvestmentDataException("No allocation rule for profile " + profile);
+    }
+
+    private void add(AllocationRule rule) {
+        if (count == rules.length) {
+            AllocationRule[] grown = new AllocationRule[rules.length * 2];
+            System.arraycopy(rules, 0, grown, 0, count);
+            rules = grown;
+        }
+        rules[count++] = rule;
+    }
+
+    private AllocationRule parse(String line) {
+        String[] parts = line.split("\\|", -1);
+        if (parts.length != 7) {
+            throw new InvestmentDataException("expected 7 columns but found " + parts.length);
+        }
+        AllocationRule rule = new AllocationRule();
+        rule.setProfile(parts[0].trim().toUpperCase(Locale.ROOT));
+        rule.setMinScore(integer(parts[1], "minScore"));
+        rule.setMaxScore(integer(parts[2], "maxScore"));
+        rule.setRiskFreePct(integer(parts[3], "riskFreePct"));
+        rule.setAsbPct(integer(parts[4], "asbPct"));
+        rule.setTabungHajiPct(integer(parts[5], "tabungHajiPct"));
+        rule.setGoldPct(integer(parts[6], "goldPct"));
+
+        if (rule.getMinScore() > rule.getMaxScore()) {
+            throw new InvestmentDataException("minScore is above maxScore for " + rule.getProfile());
+        }
+        int total = rule.getRiskFreePct() + rule.getAsbPct()
+                + rule.getTabungHajiPct() + rule.getGoldPct();
+        if (total != 100) {
+            throw new InvestmentDataException("percentages must add up to 100 for " + rule.getProfile());
+        }
+        if (rule.getRiskFreePct() < 0 || rule.getAsbPct() < 0
+                || rule.getTabungHajiPct() < 0 || rule.getGoldPct() < 0) {
+            throw new InvestmentDataException("percentages cannot be negative for " + rule.getProfile());
+        }
+        return rule;
+    }
+
+    private int integer(String raw, String field) {
+        try {
+            return Integer.parseInt(raw.trim());
+        } catch (NumberFormatException e) {
+            throw new InvestmentDataException("invalid " + field + " value '" + raw + "'", e);
+        }
+    }
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/recommend/AllocationFormula.java">
+package com.example.melabor.recommend;
+
+/**
+ * The two anchor splits that drive the continuous allocation formula. The
+ * percentages are interpolated by quiz position and the profile label is only
+ * used for the badge.
+ */
+public record AllocationFormula(
+        int minScore,
+        int maxScore,
+        int[] conservativePct,
+        int[] aggressivePct,
+        String[] bucketNames) {
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/recommend/Bucket.java">
+package com.example.melabor.recommend;
+
+public record Bucket(String name, int pct, int amount) {
+    
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/recommend/page.java">
+package com.example.melabor.recommend;
+
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Feature 4 REST surface: suggestions, formula disclosure and history. */
+@RestController("recommendPage")
+@RequestMapping("/api")
+public class page {
+
+    private final SuggestionService suggestionService;
+    private final SuggestionHistoryStore historyStore;
+
+    public page(SuggestionService suggestionService, SuggestionHistoryStore historyStore) {
+        this.suggestionService = suggestionService;
+        this.historyStore = historyStore;
+    }
+
+    @PostMapping("/suggestions")
+    public SuggestionResult create(@RequestBody SuggestionRequest request) {
+        return suggestionService.suggest(request.amount(), request.answers());
+    }
+
+    @GetMapping("/suggestions/history")
+    public SuggestionRecord[] history() {
+        return historyStore.readAll();
+    }
+
+    @DeleteMapping("/suggestions/history")
+    public ClearResponse clearHistory() {
+        historyStore.clear();
+        return new ClearResponse(true);
+    }
+
+    @GetMapping("/suggestions/config")
+    public AllocationFormula config() {
+        return suggestionService.formula();
+    }
+
+    public record ClearResponse(boolean cleared) {
+    }
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/recommend/RiskScoringService.java">
+package com.example.melabor.recommend;
+
+import com.example.melabor.model.RiskAnswer;
+import org.springframework.stereotype.Component;
+
+/**
+ * Turns the six quiz answers (1-3 points each) into a score from 6 to 18 and a
+ * risk profile label. The label is only used for the result badge and colour;
+ * the actual money split is interpolated by SuggestionService.
+ */
+@Component
+public class RiskScoringService {
+
+    public static final int QUESTION_COUNT = 6;
+    public static final int MIN_SCORE = 6;
+    public static final int MAX_SCORE = 18;
+
+    public ScoreResult score(int[] answers) {
+        if (answers == null || answers.length != QUESTION_COUNT) {
+            throw new IllegalArgumentException("Exactly " + QUESTION_COUNT + " answers are required");
+        }
+        RiskAnswer[] parsed = new RiskAnswer[QUESTION_COUNT];
+        int total = 0;
+        for (int i = 0; i < answers.length; i++) {
+            int points = answers[i];
+            if (points < 1 || points > 3) {
+                throw new IllegalArgumentException("Each answer must be 1, 2 or 3");
+            }
+            parsed[i] = new RiskAnswer(i + 1, points);
+            total += parsed[i].getPoints();
+        }
+        return new ScoreResult(total, bandFor(total));
+    }
+
+    public String bandFor(int score) {
+        if (score < MIN_SCORE || score > MAX_SCORE) {
+            throw new IllegalArgumentException("score must be between " + MIN_SCORE + " and " + MAX_SCORE);
+        }
+        if (score <= 10) {
+            return "CONSERVATIVE";
+        }
+        if (score <= 14) {
+            return "MODERATE";
+        }
+        return "AGGRESSIVE";
+    }
+
+    public record ScoreResult(int score, String profile) {
+    }
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/recommend/SuggestionHistoryStore.java">
+package com.example.melabor.recommend;
+
+import com.example.melabor.data.DataInitializer;
+import com.example.melabor.exception.InvestmentDataException;
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Locale;
+import org.springframework.stereotype.Component;
+
+/** Appends every saved suggestion to data/suggestion_history.txt. */
+@Component
+public class SuggestionHistoryStore {
+
+    private static final String HEADER =
+            "# timestamp|amount|profile|score|riskFreeAmt|asbAmt|goldAmt";
+
+    private final DataInitializer data;
+
+    public SuggestionHistoryStore(DataInitializer data) {
+        this.data = data;
+    }
+
+    public synchronized void append(SuggestionRecord record) {
+        Path file = data.path("suggestion_history.txt");
+        String line = record.timestamp()
+                + "|" + String.format(Locale.ROOT, "%.2f", record.amount())
+                + "|" + safe(record.profile())
+                + "|" + record.score()
+                + "|" + record.riskFreeAmt()
+                + "|" + record.asbAmt()
+                + "|" + record.goldAmt();
+        try {
+            Files.writeString(file, line + System.lineSeparator(),
+                    java.nio.file.StandardOpenOption.CREATE,
+                    java.nio.file.StandardOpenOption.APPEND);
+        } catch (IOException e) {
+            throw new InvestmentDataException("Unable to append " + file, e);
+        }
+    }
+
+    public synchronized SuggestionRecord[] readAll() {
+        Path file = data.path("suggestion_history.txt");
+        SuggestionRecord[] records = new SuggestionRecord[16];
+        int count = 0;
+        if (!Files.exists(file)) {
+            return new SuggestionRecord[0];
+        }
+        try (BufferedReader reader = Files.newBufferedReader(file)) {
+            String line;
+            int lineNumber = 0;
+            while ((line = reader.readLine()) != null) {
+                lineNumber++;
+                String trimmed = line.trim();
+                if (trimmed.isEmpty() || trimmed.startsWith("#")) {
+                    continue;
+                }
+                try {
+                    SuggestionRecord record = parse(trimmed);
+                    if (count == records.length) {
+                        SuggestionRecord[] grown = new SuggestionRecord[records.length * 2];
+                        System.arraycopy(records, 0, grown, 0, count);
+                        records = grown;
+                    }
+                    records[count++] = record;
+                } catch (RuntimeException e) {
+                    System.err.println("Skipping suggestion_history.txt line " + lineNumber + ": " + e.getMessage());
+                }
+            }
+        } catch (IOException e) {
+            throw new InvestmentDataException("Unable to read " + file, e);
+        }
+
+        SuggestionRecord[] newestFirst = new SuggestionRecord[count];
+        for (int i = 0; i < count; i++) {
+            newestFirst[i] = records[count - 1 - i];
+        }
+        return newestFirst;
+    }
+
+    public synchronized void clear() {
+        Path file = data.path("suggestion_history.txt");
+        try (BufferedWriter writer = Files.newBufferedWriter(file)) {
+            writer.write(HEADER);
+            writer.newLine();
+        } catch (IOException e) {
+            throw new InvestmentDataException("Unable to clear " + file, e);
+        }
+    }
+
+    private SuggestionRecord parse(String line) {
+        String[] parts = line.split("\\|", -1);
+        if (parts.length != 7 && parts.length != 8) {
+            throw new InvestmentDataException("expected 7 or 8 columns but found " + parts.length);
+        }
+        int goldIndex = parts.length == 8 ? 7 : 6;
+        return new SuggestionRecord(
+                parts[0].trim(),
+                Double.parseDouble(parts[1].trim()),
+                parts[2].trim(),
+                Integer.parseInt(parts[3].trim()),
+                Integer.parseInt(parts[4].trim()),
+                Integer.parseInt(parts[5].trim()),
+                Integer.parseInt(parts[goldIndex].trim()));
+    }
+
+    private String safe(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.replace("|", "/").replace("\r", " ").replace("\n", " ");
+    }
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/recommend/SuggestionRecord.java">
+package com.example.melabor.recommend;
+
+public record SuggestionRecord(
+        String timestamp,
+        double amount,
+        String profile,
+        int score,
+        int riskFreeAmt,
+        int asbAmt,
+        int goldAmt) {
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/recommend/SuggestionRequest.java">
+package com.example.melabor.recommend;
+
+public record SuggestionRequest(double amount, int[] answers) {
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/recommend/SuggestionResult.java">
+package com.example.melabor.recommend;
+
+public record SuggestionResult(
+        String timestamp,
+        double amount,
+        int score,
+        String profile,
+        Bucket[] buckets) {
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/recommend/SuggestionService.java">
+package com.example.melabor.recommend;
+
+import java.time.LocalDateTime;
+import org.springframework.stereotype.Service;
+
+/**
+ * Turns an amount plus quiz score into a smooth three-bucket split. The
+ * percentage for each bucket is linearly interpolated between a fully
+ * conservative anchor and a fully aggressive anchor, so every score produces a
+ * slightly different plan instead of a fixed lookup row. Amounts are rounded to
+ * the nearest RM5 and the remainder is folded into the largest bucket.
+ */
+@Service
+public class SuggestionService {
+
+    private static final int MIN_SCORE = 6;
+    private static final int MAX_SCORE = 18;
+    private static final String[] NAMES = {"Risk-free cash", "ASB", "Gold"};
+    private static final int[] CONSERVATIVE_ANCHOR = {70, 25, 5};
+    private static final int[] AGGRESSIVE_ANCHOR = {10, 55, 35};
+
+    private final RiskScoringService scoringService;
+    private final SuggestionHistoryStore historyStore;
+
+    public SuggestionService(RiskScoringService scoringService, SuggestionHistoryStore historyStore) {
+        this.scoringService = scoringService;
+        this.historyStore = historyStore;
+    }
+
+    public AllocationFormula formula() {
+        return new AllocationFormula(
+                MIN_SCORE,
+                MAX_SCORE,
+                CONSERVATIVE_ANCHOR,
+                AGGRESSIVE_ANCHOR,
+                NAMES);
+    }
+
+    public SuggestionResult suggest(double amount, int[] answers) {
+        if (!Double.isFinite(amount) || amount < 10) {
+            throw new IllegalArgumentException("amount must be at least RM10");
+        }
+        if (amount > 10_000_000) {
+            throw new IllegalArgumentException("amount is too large");
+        }
+
+        RiskScoringService.ScoreResult score = scoringService.score(answers);
+        double t = clamp((score.score() - MIN_SCORE) / (double) (MAX_SCORE - MIN_SCORE));
+        int[] percentages = percentagesFor(t);
+        int[] rounded = amountsFor(amount, percentages);
+
+        Bucket[] buckets = new Bucket[percentages.length];
+        for (int i = 0; i < percentages.length; i++) {
+            buckets[i] = new Bucket(NAMES[i], percentages[i], rounded[i]);
+        }
+
+        String timestamp = LocalDateTime.now().withNano(0).toString();
+        SuggestionRecord record = new SuggestionRecord(
+                timestamp,
+                round2(amount),
+                score.profile(),
+                score.score(),
+                rounded[0],
+                rounded[1],
+                rounded[2]);
+        historyStore.append(record);
+
+        return new SuggestionResult(timestamp, round2(amount), score.score(), score.profile(), buckets);
+    }
+
+    private int[] percentagesFor(double t) {
+        double[] raw = new double[NAMES.length];
+        double total = 0;
+        for (int i = 0; i < NAMES.length; i++) {
+            raw[i] = CONSERVATIVE_ANCHOR[i] + (AGGRESSIVE_ANCHOR[i] - CONSERVATIVE_ANCHOR[i]) * t;
+            total += raw[i];
+        }
+        int[] percentages = new int[NAMES.length];
+        int sum = 0;
+        for (int i = 0; i < raw.length; i++) {
+            percentages[i] = (int) Math.round(raw[i] / total * 100.0);
+            sum += percentages[i];
+        }
+        percentages[indexOfMax(percentages)] += 100 - sum;
+        return percentages;
+    }
+
+    private int[] amountsFor(double amount, int[] percentages) {
+        int[] rounded = new int[percentages.length];
+        for (int i = 0; i < percentages.length; i++) {
+            double raw = amount * percentages[i] / 100.0;
+            rounded[i] = (int) (Math.round(raw / 5.0) * 5.0);
+        }
+        int roundedTotal = 0;
+        for (int i = 0; i < rounded.length; i++) {
+            roundedTotal += rounded[i];
+        }
+        int difference = (int) Math.round(amount) - roundedTotal;
+        rounded[indexOfMax(rounded)] += difference;
+        return rounded;
+    }
+
+    private int indexOfMax(int[] values) {
+        int best = 0;
+        for (int i = 1; i < values.length; i++) {
+            if (values[i] > values[best]) {
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    private double clamp(double value) {
+        if (value < 0) {
+            return 0;
+        }
+        if (value > 1) {
+            return 1;
+        }
+        return value;
+    }
+
+    private double round2(double value) {
+        return Math.round(value * 100.0) / 100.0;
+    }
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/roi/page.java">
+package com.example.melabor.roi;
+
+import com.example.melabor.library.InvestmentRepository;
+import com.example.melabor.model.Investment;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Feature 2 REST surface: projected growth for one investment. */
+@RestController("roiPage")
+@RequestMapping("/api")
+public class page {
+
+    private static final int CALENDAR_MONTHS = 12;
+
+    private final InvestmentRepository repository;
+    private final RoiCalculator calculator;
+
+    public page(InvestmentRepository repository, RoiCalculator calculator) {
+        this.repository = repository;
+        this.calculator = calculator;
+    }
+
+    @GetMapping("/roi")
+    public RoiProjection roi(
+            @RequestParam String id,
+            @RequestParam(defaultValue = "0") double monthly,
+            @RequestParam(required = false) String contributions,
+            @RequestParam(defaultValue = "12") int months) {
+        Investment investment = repository.findById(id);
+        if (contributions != null && !contributions.isBlank()) {
+            return calculator.project(investment, parseContributions(contributions), months);
+        }
+        return calculator.project(investment, monthly, months);
+    }
+
+    private double[] parseContributions(String raw) {
+        String[] parts = raw.split(",", -1);
+        if (parts.length != CALENDAR_MONTHS) {
+            throw new IllegalArgumentException(
+                    "contributions must contain exactly " + CALENDAR_MONTHS + " comma-separated values");
+        }
+        double[] values = new double[CALENDAR_MONTHS];
+        for (int i = 0; i < parts.length; i++) {
+            String value = parts[i].trim();
+            if (value.isEmpty()) {
+                values[i] = 0;
+                continue;
+            }
+            try {
+                values[i] = Double.parseDouble(value);
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException("contributions must be numbers", e);
+            }
+        }
+        return values;
+    }
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/roi/RoiCalculator.java">
+package com.example.melabor.roi;
+
+import com.example.melabor.model.Investment;
+import org.springframework.stereotype.Component;
+
+/**
+ * Monthly compound projection with a recurring contribution. Three series are
+ * produced from the low rate, the midpoint and the high rate so the graph shows
+ * a range instead of a single promise.
+ */
+@Component
+public class RoiCalculator {
+
+    private static final int CALENDAR_MONTHS = 12;
+    private static final double MAX_CONTRIBUTION = 10_000_000;
+
+    public RoiProjection project(Investment investment, double monthlyContribution, int months) {
+        if (!Double.isFinite(monthlyContribution) || monthlyContribution < 0) {
+            throw new IllegalArgumentException("monthly must be zero or greater");
+        }
+        if (monthlyContribution > MAX_CONTRIBUTION) {
+            throw new IllegalArgumentException("monthly is too large");
+        }
+        double[] plan = new double[CALENDAR_MONTHS];
+        for (int i = 0; i < CALENDAR_MONTHS; i++) {
+            plan[i] = monthlyContribution;
+        }
+        return project(investment, plan, months);
+    }
+
+    /**
+     * Projects growth using a twelve-month contribution plan. The plan repeats
+     * cyclically for horizons longer than a year (January again at month 13).
+     */
+    public RoiProjection project(Investment investment, double[] contributions, int months) {
+        if (contributions == null || contributions.length != CALENDAR_MONTHS) {
+            throw new IllegalArgumentException(
+                    "contributions must contain exactly " + CALENDAR_MONTHS + " values");
+        }
+        for (int i = 0; i < contributions.length; i++) {
+            double value = contributions[i];
+            if (!Double.isFinite(value) || value < 0) {
+                throw new IllegalArgumentException("each contribution must be zero or greater");
+            }
+            if (value > MAX_CONTRIBUTION) {
+                throw new IllegalArgumentException("a contribution is too large");
+            }
+        }
+        if (months < 1 || months > 600) {
+            throw new IllegalArgumentException("months must be between 1 and 600");
+        }
+
+        double lowRate = investment.getReturnLow() / 100.0 / 12.0;
+        double highRate = investment.getReturnHigh() / 100.0 / 12.0;
+        double averageRate = (lowRate + highRate) / 2.0;
+
+        double[] invested = new double[months + 1];
+        double[] conservative = new double[months + 1];
+        double[] average = new double[months + 1];
+        double[] best = new double[months + 1];
+
+        double conservativeBalance = 0;
+        double averageBalance = 0;
+        double bestBalance = 0;
+        double paidIn = 0;
+
+        for (int month = 1; month <= months; month++) {
+            double contribution = contributions[(month - 1) % CALENDAR_MONTHS];
+            paidIn += contribution;
+            conservativeBalance = conservativeBalance * (1.0 + lowRate) + contribution;
+            averageBalance = averageBalance * (1.0 + averageRate) + contribution;
+            bestBalance = bestBalance * (1.0 + highRate) + contribution;
+
+            invested[month] = round2(paidIn);
+            conservative[month] = round2(conservativeBalance);
+            average[month] = round2(averageBalance);
+            best[month] = round2(bestBalance);
+        }
+
+        return new RoiProjection(
+                investment.getId(),
+                investment.getName(),
+                months,
+                investment.getReturnLow(),
+                investment.getReturnHigh(),
+                invested,
+                conservative,
+                average,
+                best);
+    }
+
+    private static double round2(double value) {
+        return Math.round(value * 100.0) / 100.0;
+    }
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/roi/RoiProjection.java">
+package com.example.melabor.roi;
+
+/** One projected series per month, including month zero. */
+public record RoiProjection(
+        String id,
+        String name,
+        int months,
+        double returnLow,
+        double returnHigh,
+        double[] invested,
+        double[] conservative,
+        double[] average,
+        double[] best) {
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/web/PageRoutes.java">
+package com.example.melabor.web;
+
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+/** Gives each feature a clean URL while the HTML still lives in its own folder. */
+@Configuration
+public class PageRoutes implements WebMvcConfigurer {
+
+    @Override
+    public void addViewControllers(ViewControllerRegistry registry) {
+        registry.addViewController("/library").setViewName("forward:/library/page.html");
+        registry.addViewController("/roi").setViewName("forward:/roi/page.html");
+        registry.addViewController("/compare").setViewName("forward:/compare/page.html");
+        registry.addViewController("/recommend").setViewName("forward:/recommend/page.html");
+        registry.addViewController("/chatbot").setViewName("forward:/chatbot/page.html");
+    }
+}
+</file>
+
+<file path="src/main/java/com/example/melabor/MelaborApplication.java">
+package com.example.melabor;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class MelaborApplication {
+
+	public static void main(String[] args) {
+		SpringApplication.run(MelaborApplication.class, args);
+	}
+
+}
+</file>
+
+<file path="src/main/resources/static/chatbot/page.html">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ask Melaboss · Melabor</title>
+  <meta name="description" content="Ask Melaboss an educational question about the Malaysian student investment library.">
+  <meta name="theme-color" content="#FAFAFA">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/globals.css">
+  <script src="/globals.js" defer></script>
+</head>
+<body class="chat-body">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="brand" href="/"><img class="brand-logo" src="/logo.webp" alt="Melabor" width="1200" height="253"></a>
+      <nav class="site-nav" aria-label="Primary">
+        <button id="menu-button" type="button" class="menu-button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu" aria-expanded="false">
+          <span class="menu-lines" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span>Menu</span>
+        </button>
+        <ul id="site-menu" class="site-menu" popover="auto">
+          <li><a class="nav-link" href="/">Home</a></li>
+          <li><a class="nav-link" href="/library">Library</a></li>
+          <li><a class="nav-link" href="/roi">ROI</a></li>
+          <li><a class="nav-link" href="/compare">Compare</a></li>
+          <li><a class="nav-link" href="/recommend">Recommend</a></li>
+          <li><a class="nav-link" href="/chatbot" aria-current="page">Ask Melaboss</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="chat-page">
+    <section id="chat-intro" class="chat-intro" aria-labelledby="chatbot-title">
+      <p class="eyebrow">Melaboss</p>
+      <h1 id="chatbot-title" class="text-h1" style="margin-top:4px">Ask Melaboss</h1>
+      <p class="small" style="margin-top:6px">Questions about the library, risk or where to start learning. Every reply is logged to data/ai_log.txt.</p>
+      <aside class="chat-disclaimer" aria-label="Important disclaimer">
+        <strong>Educational tool only.</strong> Melaboss is not a licensed financial adviser. It cannot open accounts, recommend a specific product for your personal situation, or guarantee returns.
+      </aside>
+    </section>
+
+    <div id="suggested-prompts" class="chat-chips" aria-label="Suggested questions">
+      <button type="button" class="chip" data-prompt="How does ASB work?">How does ASB work?</button>
+      <button type="button" class="chip" data-prompt="Is gold safer than ASB?">Is gold safer than ASB?</button>
+      <button type="button" class="chip" data-prompt="What is a money market fund?">What is a money market fund?</button>
+      <button type="button" class="chip" data-prompt="I have RM200 a month. What should I learn first?">I have RM200 a month. What should I learn first?</button>
+    </div>
+
+    <section id="chat-log" class="chat-log is-welcome" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation with Melaboss">
+      <article class="chat-message chat-assistant">
+        <span class="chat-avatar" aria-hidden="true"><svg class="icon icon--sm"><use href="/icons.svg#sparkles"></use></svg></span>
+        <h2 class="sr-only">Melaboss</h2>
+        <div class="chat-bubble">Hi, I am Melaboss. Ask me about the investments in this library, how risk works, or where to start learning. I give educational information only, not licensed financial advice.</div>
+      </article>
+    </section>
+
+    <div class="chat-composer-wrap">
+      <form id="chat-form">
+        <label for="chat-message" class="sr-only">Your question</label>
+        <div class="chat-composer">
+          <textarea id="chat-message" name="message" rows="1" maxlength="1000" required placeholder="Ask about an investment or how risk works..." class="textarea"></textarea>
+          <button id="chat-send" type="submit" class="chat-send" title="Send">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="/icons.svg#send"></use></svg>
+            <span class="sr-only">Send</span>
+          </button>
+        </div>
+        <div class="chat-meta">
+          <span id="chat-status" role="status" aria-live="polite">Up to 1,000 characters. Enter sends, Shift+Enter adds a line.</span>
+          <span id="char-count" aria-hidden="true">0 / 1000</span>
+        </div>
+        <p id="chat-error" role="alert" hidden class="text-small error-text" style="padding:4px 12px 0"></p>
+      </form>
+    </div>
+  </main>
+
+  <script src="/chatbot/page.js" defer></script>
+</body>
+</html>
+</file>
+
+<file path="src/main/resources/static/chatbot/page.js">
+(function () {
+  const intro = document.getElementById('chat-intro');
+  const log = document.getElementById('chat-log');
+  const form = document.getElementById('chat-form');
+  const message = document.getElementById('chat-message');
+  const send = document.getElementById('chat-send');
+  const status = document.getElementById('chat-status');
+  const errorBox = document.getElementById('chat-error');
+  const charCount = document.getElementById('char-count');
+  const chipsWrap = document.getElementById('suggested-prompts');
+  const promptButtons = document.querySelectorAll('[data-prompt]');
+
+  let sending = false;
+
+  function updateCount() {
+    charCount.textContent = message.value.length + ' / 1000';
+  }
+
+  function autoGrow() {
+    message.style.height = 'auto';
+    const max = 152;
+    const next = Math.min(message.scrollHeight, max);
+    message.style.height = next + 'px';
+    message.style.overflowY = message.scrollHeight > max ? 'auto' : 'hidden';
+  }
+
+  function syncChatLayout() {
+    const fits = log.scrollHeight <= log.clientHeight + 2;
+    log.classList.toggle('is-welcome', fits);
+    log.scrollTop = fits ? 0 : log.scrollHeight;
+  }
+
+  function appendMessage(author, text, warning) {
+    const isUser = author === 'You';
+    const article = document.createElement('article');
+    article.className = 'chat-message ' + (isUser ? 'chat-user' : 'chat-assistant')
+      + (warning ? ' chat-warning' : '');
+
+    if (!isUser) {
+      const avatar = document.createElement('span');
+      avatar.className = 'chat-avatar';
+      avatar.setAttribute('aria-hidden', 'true');
+      avatar.innerHTML = '<svg class="icon icon--sm"><use href="/icons.svg#sparkles"></use></svg>';
+      article.appendChild(avatar);
+    }
+
+    const heading = document.createElement('h2');
+    heading.className = 'sr-only';
+    heading.textContent = author;
+
+    const bubble = document.createElement('div');
+    bubble.className = 'chat-bubble';
+    bubble.textContent = text;
+
+    article.appendChild(heading);
+    article.appendChild(bubble);
+    log.appendChild(article);
+    syncChatLayout();
+  }
+
+  function appendTyping() {
+    removeTyping();
+    const article = document.createElement('article');
+    article.id = 'typing-indicator';
+    article.setAttribute('data-typing', 'true');
+    article.className = 'chat-message chat-assistant';
+    article.innerHTML = '<span class="chat-avatar" aria-hidden="true"><svg class="icon icon--sm"><use href="/icons.svg#sparkles"></use></svg></span>'
+      + '<div class="chat-bubble"><span class="typing" aria-hidden="true"><span></span><span></span><span></span></span></div>';
+    log.appendChild(article);
+    syncChatLayout();
+  }
+
+  function removeTyping() {
+    log.querySelectorAll('[data-typing="true"]').forEach(function (element) {
+      element.remove();
+    });
+    syncChatLayout();
+  }
+
+  function markStarted() {
+    intro.classList.add('is-compact');
+    if (chipsWrap) {
+      chipsWrap.hidden = true;
+    }
+  }
+
+  form.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    if (sending) {
+      return;
+    }
+    if (!form.reportValidity()) {
+      return;
+    }
+    const text = message.value.trim();
+    if (!text) {
+      setInlineStatus(errorBox, 'Type a question first.', 'error');
+      message.focus();
+      return;
+    }
+
+    sending = true;
+    setInlineStatus(errorBox, '', 'error');
+    markStarted();
+    appendMessage('You', text, false);
+    message.value = '';
+    autoGrow();
+    updateCount();
+
+    send.disabled = true;
+    log.setAttribute('aria-busy', 'true');
+    status.textContent = 'Melaboss is thinking...';
+    appendTyping();
+
+    try {
+      const data = await api('/api/chat', {
+        method: 'POST',
+        body: JSON.stringify({ message: text }),
+      });
+      removeTyping();
+      appendMessage('Melaboss', data.reply, Boolean(data.fallback));
+      status.textContent = data.fallback
+        ? 'The AI is offline. A fallback reply was shown and logged.'
+        : 'Reply received.';
+    } catch (error) {
+      removeTyping();
+      appendMessage('Melaboss', 'I could not send that question. ' + error.message, true);
+      status.textContent = 'The question could not be sent.';
+      setInlineStatus(errorBox, error.message, 'error');
+    } finally {
+      sending = false;
+      send.disabled = false;
+      log.setAttribute('aria-busy', 'false');
+      message.focus();
+    }
+  });
+
+  message.addEventListener('input', function () {
+    updateCount();
+    autoGrow();
+    errorBox.hidden = true;
+  });
+
+  message.addEventListener('keydown', function (event) {
+    if (event.key !== 'Enter' || event.shiftKey) {
+      return;
+    }
+    if (event.isComposing || event.keyCode === 229) {
+      return;
+    }
+    event.preventDefault();
+    form.requestSubmit();
+  });
+
+  promptButtons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      message.value = button.dataset.prompt;
+      updateCount();
+      errorBox.hidden = true;
+      form.requestSubmit();
+    });
+  });
+
+  autoGrow();
+  updateCount();
+  syncChatLayout();
+  window.addEventListener('resize', syncChatLayout);
+})();
+</file>
+
+<file path="src/main/resources/static/compare/page.html">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compare investments · Melabor</title>
+  <meta name="description" content="Compare two or three Malaysian student investments side by side.">
+  <meta name="theme-color" content="#FAFAFA">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/globals.css">
+  <script src="/globals.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="brand" href="/"><img class="brand-logo" src="/logo.webp" alt="Melabor" width="1200" height="253"></a>
+      <nav class="site-nav" aria-label="Primary">
+        <button id="menu-button" type="button" class="menu-button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu" aria-expanded="false">
+          <span class="menu-lines" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span>Menu</span>
+        </button>
+        <ul id="site-menu" class="site-menu" popover="auto">
+          <li><a class="nav-link" href="/">Home</a></li>
+          <li><a class="nav-link" href="/library">Library</a></li>
+          <li><a class="nav-link" href="/roi">ROI</a></li>
+          <li><a class="nav-link" href="/compare" aria-current="page">Compare</a></li>
+          <li><a class="nav-link" href="/recommend">Recommend</a></li>
+          <li><a class="nav-link" href="/chatbot">Ask Melaboss</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="page">
+    <section class="page-head" aria-labelledby="compare-title">
+      <p class="eyebrow">Compare</p>
+      <h1 id="compare-title" class="text-h1">Compare investments</h1>
+      <p class="text-lead">Put two or three options side by side. The better value in each rankable row is highlighted; ties stay neutral.</p>
+    </section>
+
+    <form id="compare-form" class="card section">
+      <fieldset style="border:0;padding:0;margin:0">
+        <legend class="text-h2">Choose 2 to 3 investments</legend>
+        <p id="selection-count" role="status" aria-live="polite" class="small" style="margin-top:4px">Loading investments...</p>
+        <div id="compare-options" class="compare-options"></div>
+      </fieldset>
+      <div class="cluster" style="margin-top:16px">
+        <button type="submit" class="btn btn-primary">Compare selected</button>
+        <button id="compare-clear" type="button" class="btn btn-secondary">Clear selection</button>
+      </div>
+      <p id="compare-error" role="alert" hidden class="text-small error-text" style="margin-top:12px"></p>
+    </form>
+
+    <p id="compare-status" role="status" aria-live="polite" class="sr-only"></p>
+
+    <section id="compare-result" class="section" aria-labelledby="compare-result-title" hidden>
+      <h2 id="compare-result-title" class="sr-only">Comparison result</h2>
+      <div id="compare-table-wrap" class="compare-desktop"></div>
+      <div id="compare-cards" class="compare-cards"></div>
+    </section>
+
+    <div id="compare-empty" class="empty-state section">
+      <h2 class="text-h2">Pick a pair to begin</h2>
+      <p class="small" style="margin-top:4px">For example, compare ASB with a gold account to see risk and liquidity differences.</p>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer__inner">
+      <p>Educational estimates for Malaysian students. Not licensed financial advice. Returns are not guaranteed.</p>
+      <p style="margin-top:4px">Saved investments and sketches are stored in plain text on this server so they reload after a restart.</p>
+    </div>
+  </footer>
+
+  <script src="/compare/page.js" defer></script>
+</body>
+</html>
+</file>
+
+<file path="src/main/resources/static/compare/page.js">
+(function () {
+  const form = document.getElementById('compare-form');
+  const options = document.getElementById('compare-options');
+  const selectionCount = document.getElementById('selection-count');
+  const errorBox = document.getElementById('compare-error');
+  const clearButton = document.getElementById('compare-clear');
+  const result = document.getElementById('compare-result');
+  const tableWrap = document.getElementById('compare-table-wrap');
+  const cardsWrap = document.getElementById('compare-cards');
+  const empty = document.getElementById('compare-empty');
+  const status = document.getElementById('compare-status');
+
+  function getChecked() {
+    return Array.from(options.querySelectorAll('input[name="ids"]:checked')).map(function (input) {
+      return input.value;
+    });
+  }
+
+  function syncDisabled() {
+    const atCap = getChecked().length >= 3;
+    options.querySelectorAll('input[name="ids"]').forEach(function (input) {
+      input.disabled = atCap && !input.checked;
+    });
+  }
+
+  function updateCount() {
+    const selected = getChecked().length;
+    selectionCount.textContent = selected + ' of 3 selected. '
+      + (selected < 2 ? 'Choose at least 2.' : selected === 3 ? 'Ready to compare, or deselect one.' : 'Ready to compare.');
+    syncDisabled();
+  }
+
+  function optionCard(investment) {
+    return '<label class="option-card">'
+      + '<input type="checkbox" name="ids" value="' + escapeHtml(investment.id) + '" class="checkbox" style="width:20px;height:20px">'
+      + '<span>'
+      + '<span style="display:block;font-weight:600;color:var(--ink)">' + escapeHtml(investment.name) + '</span>'
+      + '<span class="small" style="display:block;margin-top:2px">' + escapeHtml(investment.group) + ' · ' + escapeHtml(investment.shariahStatus) + '</span>'
+      + '</span>'
+      + '</label>';
+  }
+
+  function skeleton() {
+    return '<div class="card"><div class="skeleton" style="height:20px;width:40%"></div><div class="skeleton" style="height:192px;width:100%;margin-top:16px"></div></div>';
+  }
+
+  function render(data) {
+    const groupRow = data.rows.find(function (row) { return row.label === 'Category'; });
+    const header = '<th scope="col">Attribute</th>' + data.names.map(function (name, index) {
+      const group = groupRow ? groupRow.values[index] : '';
+      return '<th scope="col"><span class="compare-product">' + escapeHtml(name) + '<span>' + escapeHtml(group) + '</span></span></th>';
+    }).join('');
+
+    const rows = data.rows.map(function (row) {
+      return '<tr><th scope="row">' + escapeHtml(row.label) + '</th>'
+        + row.values.map(function (value, index) {
+          if (index === row.winnerIndex) {
+            return '<td class="cell-winner">' + icon('check', 'icon--sm icon--check') + escapeHtml(value) + '</td>';
+          }
+          return '<td>' + escapeHtml(value) + '</td>';
+        }).join('')
+        + '</tr>';
+    }).join('');
+
+    tableWrap.innerHTML = '<div class="table-scroll" role="region" tabindex="0" aria-labelledby="compare-caption">'
+      + '<table class="compare-table">'
+      + '<caption id="compare-caption" class="sr-only">Comparison of selected investments</caption>'
+      + '<thead><tr>' + header + '</tr></thead>'
+      + '<tbody>' + rows + '</tbody>'
+      + '</table>'
+      + '</div>';
+
+    cardsWrap.innerHTML = data.names.map(function (name, index) {
+      const details = data.rows.map(function (row) {
+        const winner = index === row.winnerIndex;
+        return '<div class="compare-card-row' + (winner ? ' is-winner' : '') + '">'
+          + '<dt class="field-label">' + escapeHtml(row.label) + '</dt>'
+          + '<dd style="margin:2px 0 0;font-size:0.875rem">' + (winner ? icon('check', 'icon--sm icon--check') : '') + escapeHtml(row.values[index]) + '</dd>'
+          + '</div>';
+      }).join('');
+      return '<article class="card card--tight">'
+        + '<h3 class="text-h3">' + escapeHtml(name) + '</h3>'
+        + '<dl style="margin:8px 0 0">' + details + '</dl>'
+        + '</article>';
+    }).join('');
+
+    result.hidden = false;
+    empty.hidden = true;
+    status.textContent = 'Comparison updated for ' + data.names.length + ' investments.';
+  }
+
+  async function runCompare() {
+    const ids = getChecked();
+    if (ids.length < 2 || ids.length > 3) {
+      setInlineStatus(errorBox, 'Choose between 2 and 3 investments.', 'error');
+      return;
+    }
+    setInlineStatus(errorBox, '', 'error');
+    tableWrap.innerHTML = skeleton();
+    cardsWrap.innerHTML = '';
+    result.hidden = false;
+    empty.hidden = true;
+    status.textContent = 'Comparing selected investments.';
+
+    try {
+      const data = await api('/api/compare?ids=' + ids.map(encodeURIComponent).join(','));
+      render(data);
+    } catch (error) {
+      tableWrap.innerHTML = '<p class="error-state text-small error-text">' + escapeHtml(error.message) + '</p>';
+      cardsWrap.innerHTML = '';
+      status.textContent = 'Comparison failed.';
+    }
+  }
+
+  async function load() {
+    result.hidden = true;
+    empty.hidden = false;
+    try {
+      const investments = await api('/api/investments?filter=all');
+      options.innerHTML = (Array.isArray(investments) ? investments : []).map(optionCard).join('');
+      const defaults = ['asb', 'maybank-miga-i'];
+      defaults.forEach(function (id) {
+        const input = options.querySelector('input[value="' + id + '"]');
+        if (input) {
+          input.checked = true;
+        }
+      });
+      updateCount();
+      if (getChecked().length >= 2) {
+        runCompare();
+      }
+    } catch (error) {
+      selectionCount.textContent = 'Could not load investments.';
+      setInlineStatus(errorBox, error.message, 'error');
+    }
+  }
+
+  options.addEventListener('change', function (event) {
+    if (getChecked().length > 3) {
+      event.target.checked = false;
+      setInlineStatus(errorBox, 'Choose at most 3 investments.', 'error');
+    } else {
+      setInlineStatus(errorBox, '', 'error');
+    }
+    updateCount();
+  });
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    runCompare();
+  });
+
+  clearButton.addEventListener('click', function () {
+    options.querySelectorAll('input[name="ids"]').forEach(function (input) {
+      input.checked = false;
+    });
+    setInlineStatus(errorBox, '', 'error');
+    updateCount();
+    result.hidden = true;
+    empty.hidden = false;
+    status.textContent = 'Selection cleared.';
+  });
+
+  load();
+})();
+</file>
+
+<file path="src/main/resources/static/library/page.html">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Investment library · Melabor</title>
+  <meta name="description" content="Explore Malaysian student investment options such as ASB, gold, ETFs and cash funds.">
+  <meta name="theme-color" content="#FAFAFA">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/globals.css">
+  <script src="/globals.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="brand" href="/"><img class="brand-logo" src="/logo.webp" alt="Melabor" width="1200" height="253"></a>
+      <nav class="site-nav" aria-label="Primary">
+        <button id="menu-button" type="button" class="menu-button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu" aria-expanded="false">
+          <span class="menu-lines" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span>Menu</span>
+        </button>
+        <ul id="site-menu" class="site-menu" popover="auto">
+          <li><a class="nav-link" href="/">Home</a></li>
+          <li><a class="nav-link" href="/library" aria-current="page">Library</a></li>
+          <li><a class="nav-link" href="/roi">ROI</a></li>
+          <li><a class="nav-link" href="/compare">Compare</a></li>
+          <li><a class="nav-link" href="/recommend">Recommend</a></li>
+          <li><a class="nav-link" href="/chatbot">Ask Melaboss</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="page">
+    <section class="page-head" aria-labelledby="library-title">
+      <p class="eyebrow">Library</p>
+      <h1 id="library-title" class="text-h1">Investment library</h1>
+      <p class="text-lead">Explore savings, unit trusts, gold, funds and ETFs available to Malaysian students. Every figure reloads from plain text after a restart.</p>
+    </section>
+
+    <section class="card section" aria-labelledby="filters-title">
+      <div class="section-head">
+        <h2 id="filters-title" class="text-h3">Find an investment</h2>
+        <button id="reset-filters" type="button" class="btn btn-secondary btn-sm">Reset filters</button>
+      </div>
+      <form id="filters" class="filters-grid" style="margin-top:16px">
+        <div class="field">
+          <label for="search" class="label">Search</label>
+          <input id="search" name="q" type="search" autocomplete="off" spellcheck="false" placeholder="Name, platform or group" class="input">
+        </div>
+        <div class="field">
+          <label for="category" class="label">Category</label>
+          <select id="category" name="category" class="select">
+            <option value="all">All categories</option>
+            <option value="unit trust">Unit trust</option>
+            <option value="savings">Savings and fixed deposit</option>
+            <option value="money market">Money market</option>
+            <option value="gold">Gold</option>
+            <option value="equity fund">Equity fund</option>
+            <option value="etf">ETF</option>
+            <option value="crypto">Crypto</option>
+          </select>
+        </div>
+        <label class="filter-toggle"><input id="shariah-only" type="checkbox" class="checkbox">Shariah only</label>
+        <label class="filter-toggle"><input id="saved-only" type="checkbox" class="checkbox">Saved only</label>
+      </form>
+    </section>
+
+    <div class="between section" style="margin-bottom:12px">
+      <p id="result-count" role="status" aria-live="polite" class="small">Loading investments...</p>
+    </div>
+    <p id="library-status" role="status" aria-live="polite" class="sr-only"></p>
+
+    <section aria-labelledby="results-title">
+      <h2 id="results-title" class="sr-only">Investment results</h2>
+      <div id="investment-grid" class="card-grid" aria-busy="true"></div>
+
+      <div id="empty-state" hidden class="empty-state">
+        <h2 class="text-h3">Nothing matches those filters</h2>
+        <p class="small" style="margin-top:4px">Try a different search, category or clear the saved-only filter.</p>
+      </div>
+
+      <div id="error-state" hidden class="error-state" role="alert">
+        <h2 class="text-h3">The library could not load</h2>
+        <p class="small" style="margin-top:4px" data-error-message>Check that the server is running, then try again.</p>
+        <button id="retry-load" type="button" class="btn btn-primary" style="margin-top:16px">Try again</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer__inner">
+      <p>Educational estimates for Malaysian students. Not licensed financial advice. Returns are not guaranteed.</p>
+      <p style="margin-top:4px">Saved investments and sketches are stored in plain text on this server so they reload after a restart.</p>
+    </div>
+  </footer>
+
+  <dialog id="detail-dialog" aria-labelledby="detail-title">
+    <div id="detail-body"></div>
+  </dialog>
+
+  <script src="/library/page.js" defer></script>
+</body>
+</html>
+</file>
+
+<file path="src/main/resources/static/library/page.js">
+(function () {
+  const grid = document.getElementById('investment-grid');
+  const resultCount = document.getElementById('result-count');
+  const libraryStatus = document.getElementById('library-status');
+  const emptyState = document.getElementById('empty-state');
+  const errorState = document.getElementById('error-state');
+  const errorMessage = errorState.querySelector('[data-error-message]');
+  const dialog = document.getElementById('detail-dialog');
+  const detailBody = document.getElementById('detail-body');
+  const search = document.getElementById('search');
+  const category = document.getElementById('category');
+  const shariahOnly = document.getElementById('shariah-only');
+  const savedOnly = document.getElementById('saved-only');
+  const resetFilters = document.getElementById('reset-filters');
+  const retryLoad = document.getElementById('retry-load');
+
+  let all = [];
+  let visible = [];
+  let saved = new Set();
+  let query = '';
+
+  function riskLabel(investment) {
+    if (investment.riskMin === investment.riskMax) {
+      return investment.riskMin + '/5';
+    }
+    return investment.riskMin + '-' + investment.riskMax + '/5';
+  }
+
+  function shariahMark(investment) {
+    if (investment.shariahStatus === 'Shariah') {
+      return '<span class="cluster" title="Shariah-compliant">'
+        + icon('shield-check', 'icon--teal')
+        + '<span class="sr-only">Shariah-compliant</span>'
+        + '</span>';
+    }
+    return '<span class="cluster" title="Conventional">'
+      + icon('circle', 'icon--muted')
+      + '<span class="sr-only">Conventional</span>'
+      + '</span>';
+  }
+
+  function skeleton() {
+    let cards = '';
+    for (let i = 0; i < 6; i++) {
+      cards += '<div class="card library-card">'
+        + '<div class="skeleton" style="height:20px;width:96px"></div>'
+        + '<div class="skeleton" style="height:26px;width:75%;margin-top:12px"></div>'
+        + '<div class="skeleton" style="height:16px;width:50%;margin-top:6px"></div>'
+        + '<div class="skeleton" style="height:64px;width:100%;margin-top:16px"></div>'
+        + '</div>';
+    }
+    return cards;
+  }
+
+  function compactReturns(investment) {
+    const low = Number(investment.returnLow);
+    const high = Number(investment.returnHigh);
+    if (!Number.isFinite(low) || !Number.isFinite(high)) {
+      return investment.returns.join(' / ');
+    }
+    function trim(value) {
+      return Number.isInteger(value) ? String(value) : value.toFixed(1);
+    }
+    if (investment.returnType === 'FIXED_UNIT' || investment.returnType === 'RATE_BASED') {
+      return trim(low) + '\u2013' + trim(high) + '% p.a.';
+    }
+    return trim(low) + ' to ' + trim(high) + '%';
+  }
+
+  function card(investment) {
+    const isSaved = saved.has(investment.id);
+    const saveLabel = (isSaved ? 'Saved ' : 'Save ') + investment.name;
+    return '<article class="card library-card hoverable">'
+      + '<div class="library-card__head">'
+      + '<span class="pill pill--tint">' + escapeHtml(investment.group) + '</span>'
+      + shariahMark(investment)
+      + '</div>'
+      + '<h3 class="library-card__title">' + escapeHtml(investment.name) + '</h3>'
+      + '<p class="library-card__platform">' + escapeHtml(investment.platform) + '</p>'
+      + '<dl class="library-card__fields">'
+      + '<div><dt class="field-label">Returns</dt><dd class="field-value mono-num">' + escapeHtml(compactReturns(investment)) + '</dd></div>'
+      + '<div><dt class="field-label">Risk</dt><dd class="field-value" style="display:flex;align-items:center;gap:6px">' + riskMeter(investment.riskMin, investment.riskMax) + '<span class="small">' + riskLabel(investment) + '</span></dd></div>'
+      + '<div><dt class="field-label">Started from</dt><dd class="field-value mono-num">' + escapeHtml(investment.startFrom) + '</dd></div>'
+      + '</dl>'
+      + '<div class="library-card__actions">'
+      + '<button type="button" data-detail="' + escapeHtml(investment.id) + '" class="btn btn-primary">View details<span class="sr-only"> for ' + escapeHtml(investment.name) + '</span></button>'
+      + '<button type="button" data-save="' + escapeHtml(investment.id) + '" aria-pressed="' + isSaved + '" class="icon-button" title="' + escapeHtml(saveLabel) + '">' + icon(isSaved ? 'bookmark-check' : 'bookmark') + '<span class="sr-only">' + escapeHtml(saveLabel) + '</span></button>'
+      + '</div>'
+      + '</article>';
+  }
+
+  function filtered() {
+    const text = query.trim().toLowerCase();
+    return visible.filter(function (investment) {
+      if (savedOnly.checked && !saved.has(investment.id)) {
+        return false;
+      }
+      if (shariahOnly.checked && investment.shariahStatus !== 'Shariah') {
+        return false;
+      }
+      if (!text) {
+        return true;
+      }
+      const haystack = (investment.name + ' ' + investment.platform + ' ' + investment.group + ' ' + investment.returns.join(' ')).toLowerCase();
+      return haystack.indexOf(text) !== -1;
+    });
+  }
+
+  function render() {
+    const list = filtered();
+    errorState.hidden = true;
+    grid.hidden = list.length === 0;
+    emptyState.hidden = list.length !== 0;
+    resultCount.textContent = list.length + ' of ' + all.length + ' investments shown.';
+    grid.innerHTML = list.map(card).join('');
+  }
+
+  function showError(error) {
+    grid.hidden = true;
+    emptyState.hidden = true;
+    errorState.hidden = false;
+    errorMessage.textContent = error && error.message ? error.message : 'Check that the server is running, then try again.';
+    resultCount.textContent = 'The library could not load.';
+  }
+
+  async function loadByCategory() {
+    grid.setAttribute('aria-busy', 'true');
+    errorState.hidden = true;
+    emptyState.hidden = true;
+    grid.hidden = false;
+    grid.innerHTML = skeleton();
+    resultCount.textContent = 'Loading investments...';
+    try {
+      visible = category.value === 'all'
+        ? all.slice()
+        : await api('/api/investments?filter=' + encodeURIComponent(category.value));
+      if (!Array.isArray(visible)) {
+        visible = [];
+      }
+      render();
+    } catch (error) {
+      showError(error);
+    } finally {
+      grid.setAttribute('aria-busy', 'false');
+    }
+  }
+
+  async function load() {
+    grid.setAttribute('aria-busy', 'true');
+    grid.hidden = false;
+    errorState.hidden = true;
+    emptyState.hidden = true;
+    grid.innerHTML = skeleton();
+    resultCount.textContent = 'Loading investments...';
+    try {
+      const results = await Promise.all([
+        api('/api/investments?filter=all'),
+        api('/api/saved')
+      ]);
+      all = Array.isArray(results[0]) ? results[0] : [];
+      saved = new Set(Array.isArray(results[1]) ? results[1] : []);
+      await loadByCategory();
+    } catch (error) {
+      showError(error);
+    } finally {
+      grid.setAttribute('aria-busy', 'false');
+    }
+  }
+
+  function popSaveButton(id) {
+    const button = grid.querySelector('[data-save="' + id + '"]');
+    if (!button || window.prefersReducedMotion.matches) {
+      return;
+    }
+    button.classList.add('pop');
+    window.setTimeout(function () {
+      button.classList.remove('pop');
+    }, 220);
+  }
+
+  async function toggleSave(id) {
+    const wasSaved = saved.has(id);
+    const investment = all.find(function (item) {
+      return item.id === id;
+    });
+    const name = investment ? investment.name : id;
+    try {
+      const result = await api('/api/investments/' + encodeURIComponent(id) + '/save', {
+        method: wasSaved ? 'DELETE' : 'POST'
+      });
+      if (result.saved) {
+        saved.add(result.id);
+      } else {
+        saved.delete(result.id);
+      }
+      libraryStatus.textContent = result.saved ? 'Saved ' + name : 'Removed ' + name + ' from saved investments';
+      render();
+      popSaveButton(id);
+      return result.saved;
+    } catch (error) {
+      libraryStatus.textContent = 'Could not update saved investments: ' + error.message;
+      return wasSaved;
+    }
+  }
+
+  function eligibilityList(investment) {
+    if (!investment.eligibility || investment.eligibility.length === 0) {
+      return '<li>No special eligibility listed.</li>';
+    }
+    return investment.eligibility.map(function (item) {
+      return '<li>' + escapeHtml(item) + '</li>';
+    }).join('');
+  }
+
+  function entryOptions(investment) {
+    if (!investment.minimumEntry || investment.minimumEntry.length === 0) {
+      return escapeHtml(investment.startFrom);
+    }
+    return investment.minimumEntry.map(escapeHtml).join(' · ');
+  }
+
+  function openDetail(id) {
+    const investment = all.find(function (item) {
+      return item.id === id;
+    });
+    if (!investment) {
+      return;
+    }
+    const isSaved = saved.has(id);
+    const defaultAmount = Math.max(10, Math.ceil(Number(investment.minAmount) || 10));
+
+    detailBody.innerHTML = '<div class="dialog-body">'
+      + '<div class="dialog-header">'
+      + '<div>'
+      + '<p class="eyebrow">' + escapeHtml(investment.group) + '</p>'
+      + '<h2 id="detail-title" class="text-h2" style="margin-top:4px">' + escapeHtml(investment.name) + '</h2>'
+      + '<p class="small" style="margin-top:2px">' + escapeHtml(investment.platform) + '</p>'
+      + '</div>'
+      + '<form method="dialog"><button type="submit" class="btn btn-secondary btn-sm">Close</button></form>'
+      + '</div>'
+      + '<div class="detail-grid" style="margin-top:20px">'
+      + '<div class="detail-tile"><h3>Risk</h3><p style="margin-top:4px;display:flex;align-items:center;gap:8px;font-weight:600">' + riskMeter(investment.riskMin, investment.riskMax) + riskLabel(investment) + '</p><p class="small" style="margin-top:4px">' + escapeHtml(investment.riskSummary) + '</p></div>'
+      + '<div class="detail-tile"><h3>Expected returns</h3><p class="mono-num" style="margin-top:4px;font-weight:600">' + escapeHtml(investment.returns.join(' / ')) + '</p><p class="small" style="margin-top:4px">' + escapeHtml(investment.shariahStatus) + ' · ' + escapeHtml(investment.shariahType) + '</p></div>'
+      + '<div class="detail-tile"><h3>Started from</h3><p class="mono-num" style="margin-top:4px;font-weight:600">' + escapeHtml(investment.startFrom) + '</p><p class="small" style="margin-top:4px">Minimum entry: ' + entryOptions(investment) + '</p></div>'
+      + '<div class="detail-tile"><h3>Liquidity</h3><p class="small" style="margin-top:4px;color:var(--ink)">' + escapeHtml(investment.liquidity) + '</p></div>'
+      + '</div>'
+      + '<h3 class="text-h3" style="margin-top:20px">Who can join</h3>'
+      + '<p class="small" style="margin-top:4px">' + escapeHtml(investment.whoCanJoin) + '</p>'
+      + '<h3 class="text-h3" style="margin-top:16px">Eligibility</h3>'
+      + '<ul style="margin:4px 0 0;padding-left:20px" class="small">' + eligibilityList(investment) + '</ul>'
+      + '<form id="estimate-form" class="card card--tight" style="margin-top:20px;box-shadow:none">'
+      + '<h3 class="text-h3">One-year estimate</h3>'
+      + '<label for="estimate-amount" class="label" style="display:block;margin-top:8px">Amount to invest (RM)</label>'
+      + '<div style="display:flex;gap:8px;margin-top:4px;flex-wrap:wrap">'
+      + '<input id="estimate-amount" name="amount" type="number" min="1" step="any" value="' + defaultAmount + '" inputmode="decimal" required class="input" style="max-width:12rem">'
+      + '<button type="submit" class="btn btn-primary">Calculate</button>'
+      + '</div>'
+      + '<div id="estimate-result" role="status" aria-live="polite" style="margin-top:12px"></div>'
+      + '</form>'
+      + '<div style="margin-top:20px">'
+      + '<button type="button" data-detail-save="' + escapeHtml(investment.id) + '" aria-pressed="' + isSaved + '" class="btn btn-secondary">'
+      + icon(isSaved ? 'bookmark-check' : 'bookmark')
+      + (isSaved ? 'Saved this investment' : 'Save this investment')
+      + '<span class="sr-only"> ' + escapeHtml(investment.name) + '</span>'
+      + '</button>'
+      + '</div>'
+      + '<p class="footnote">Estimates are illustrations, not guarantees. Market-linked products can lose value.</p>'
+      + '</div>';
+
+    detailBody.querySelector('#estimate-form').addEventListener('submit', async function (event) {
+      event.preventDefault();
+      const input = detailBody.querySelector('#estimate-amount');
+      const result = detailBody.querySelector('#estimate-result');
+      const amount = Number(input.value);
+      if (!Number.isFinite(amount) || amount <= 0) {
+        result.innerHTML = '<p class="text-small error-text">Enter an amount greater than zero.</p>';
+        input.focus();
+        return;
+      }
+      result.innerHTML = '<p class="small">Calculating...</p>';
+      try {
+        const estimate = await api('/api/investments/' + encodeURIComponent(investment.id) + '/estimate?amount=' + encodeURIComponent(amount));
+        if (estimate.canEstimate) {
+          result.innerHTML = '<p style="font-size:0.875rem;color:var(--ink)">After one year: <strong class="mono-num">' + formatRM(estimate.low, 2) + '</strong> to <strong class="mono-num">' + formatRM(estimate.high, 2) + '</strong>.</p><p class="footnote">' + escapeHtml(estimate.message) + '</p>';
+        } else {
+          result.innerHTML = '<p style="font-size:0.875rem;color:var(--ink)">' + escapeHtml(estimate.message) + '</p>';
+        }
+      } catch (error) {
+        result.innerHTML = '<p class="text-small error-text">' + escapeHtml(error.message) + '</p>';
+      }
+    });
+
+    detailBody.querySelector('[data-detail-save]').addEventListener('click', async function (event) {
+      const button = event.currentTarget;
+      const nowSaved = await toggleSave(button.dataset.detailSave);
+      button.setAttribute('aria-pressed', String(nowSaved));
+      button.innerHTML = icon(nowSaved ? 'bookmark-check' : 'bookmark')
+        + (nowSaved ? 'Saved this investment' : 'Save this investment')
+        + '<span class="sr-only"> ' + escapeHtml(investment.name) + '</span>';
+      if (nowSaved && !window.prefersReducedMotion.matches) {
+        button.classList.add('pop');
+        window.setTimeout(function () {
+          button.classList.remove('pop');
+        }, 220);
+      }
+    });
+
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+  }
+
+  grid.addEventListener('click', function (event) {
+    const detailButton = event.target.closest('[data-detail]');
+    if (detailButton) {
+      openDetail(detailButton.dataset.detail);
+      return;
+    }
+    const saveButton = event.target.closest('[data-save]');
+    if (saveButton) {
+      toggleSave(saveButton.dataset.save);
+    }
+  });
+
+  dialog.addEventListener('click', function (event) {
+    if (event.target === dialog) {
+      dialog.close();
+    }
+  });
+
+  dialog.addEventListener('close', function () {
+    detailBody.innerHTML = '';
+  });
+
+  const runSearch = debounce(function () {
+    query = search.value;
+    render();
+  }, 120);
+  search.addEventListener('input', runSearch);
+
+  category.addEventListener('change', loadByCategory);
+  shariahOnly.addEventListener('change', render);
+  savedOnly.addEventListener('change', render);
+
+  resetFilters.addEventListener('click', function () {
+    search.value = '';
+    query = '';
+    category.value = 'all';
+    shariahOnly.checked = false;
+    savedOnly.checked = false;
+    loadByCategory();
+  });
+
+  retryLoad.addEventListener('click', load);
+
+  load();
+})();
+</file>
+
+<file path="src/main/resources/static/recommend/page.html">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Personalised suggestion · Melabor</title>
+  <meta name="description" content="Answer six questions and get an educational RM split across risk-free cash, ASB and gold.">
+  <meta name="theme-color" content="#FAFAFA">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/globals.css">
+  <script src="/globals.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="brand" href="/"><img class="brand-logo" src="/logo.webp" alt="Melabor" width="1200" height="253"></a>
+      <nav class="site-nav" aria-label="Primary">
+        <button id="menu-button" type="button" class="menu-button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu" aria-expanded="false">
+          <span class="menu-lines" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span>Menu</span>
+        </button>
+        <ul id="site-menu" class="site-menu" popover="auto">
+          <li><a class="nav-link" href="/">Home</a></li>
+          <li><a class="nav-link" href="/library">Library</a></li>
+          <li><a class="nav-link" href="/roi">ROI</a></li>
+          <li><a class="nav-link" href="/compare">Compare</a></li>
+          <li><a class="nav-link" href="/recommend" aria-current="page">Recommend</a></li>
+          <li><a class="nav-link" href="/chatbot">Ask Melaboss</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="page">
+    <section class="page-head" aria-labelledby="recommend-title">
+      <p class="eyebrow">Recommend</p>
+      <h1 id="recommend-title" class="text-h1">A split that fits your risk</h1>
+      <p class="text-lead">Enter an amount and answer six short questions. The split is interpolated from your score and rounded to the nearest RM5 across risk-free cash, ASB and gold.</p>
+    </section>
+
+    <div class="split split--wide section">
+      <form id="quiz-form" class="card" aria-labelledby="quiz-title">
+        <h2 id="quiz-title" class="text-h2">Your details</h2>
+
+        <div class="field" style="margin-top:16px">
+          <label for="amount" class="label">Amount to invest (RM)</label>
+          <input id="amount" name="amount" type="number" min="10" max="10000000" step="any" value="1000" inputmode="decimal" required class="input mono-num">
+          <p class="hint">Minimum RM10. Each bucket is rounded to the nearest RM5.</p>
+        </div>
+
+        <fieldset style="border:0;padding:0;margin:24px 0 0">
+          <legend class="text-h2">Risk quiz</legend>
+          <p class="small" style="margin-top:4px">Choose the answer that fits you best. There are no wrong answers.</p>
+          <div id="questions" style="display:grid;gap:16px;margin-top:12px"></div>
+        </fieldset>
+
+        <button id="quiz-submit" type="submit" class="btn btn-primary btn-block" style="margin-top:24px" disabled>Get my suggestion</button>
+        <p id="quiz-error" role="alert" hidden class="text-small error-text" style="margin-top:12px"></p>
+      </form>
+
+      <section id="result-section" class="card result-panel" aria-labelledby="result-title">
+        <h2 id="result-title" class="text-h2">Your suggested split</h2>
+        <div id="result-empty" class="empty-state" style="margin-top:12px;padding:24px">
+          <p class="small">Answer all six questions and submit to see a suggested RM split across risk-free cash, ASB and gold.</p>
+          <div class="cluster" style="justify-content:center;margin-top:12px">
+            <span class="pill pill--tint">Risk-free cash</span>
+            <span class="pill pill--accent">ASB</span>
+            <span class="pill">Gold</span>
+          </div>
+          <p class="footnote" style="margin-top:12px">The profile badge is only a label. Your score moves the percentages smoothly between the two anchors.</p>
+        </div>
+        <div id="result-content" hidden>
+          <div class="cluster" style="margin-top:12px">
+            <span id="profile-badge" class="pill">Moderate</span>
+            <span id="result-meta" class="small"></span>
+          </div>
+          <p id="result-amount" class="text-h2 mono-num" style="margin-top:12px"></p>
+          <div id="result-bar" class="result-bar" role="img" aria-label="Allocation split"></div>
+          <div id="result-buckets" class="result-buckets"></div>
+          <p class="footnote">This is an educational allocation, not a personalised financial plan. Markets can fall and returns are not guaranteed.</p>
+        </div>
+        <p id="result-status" role="status" aria-live="polite" class="sr-only"></p>
+      </section>
+    </div>
+
+    <section class="section" aria-labelledby="history-title">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Saved data</p>
+          <h2 id="history-title" class="text-h1" style="margin-top:4px">Suggestion history</h2>
+        </div>
+        <button id="clear-history" type="button" class="btn btn-secondary btn-sm">Clear history</button>
+      </div>
+      <p id="history-status" role="status" aria-live="polite" class="small" style="margin-top:8px">Loading history...</p>
+      <div id="history-list" class="history-list"></div>
+      <div id="history-empty" hidden class="empty-state" style="margin-top:12px;padding:24px">
+        <p class="small">No suggestions have been saved yet. Your first result will appear here and in data/suggestion_history.txt.</p>
+      </div>
+      <p id="history-error" role="alert" hidden class="text-small error-text" style="margin-top:12px"></p>
+    </section>
+
+    <details class="disclosure section">
+      <summary>How the split is chosen</summary>
+      <p class="small" style="margin-top:8px">Each bucket is linearly interpolated between a fully conservative anchor and a fully aggressive anchor as your score moves from 6 to 18. The profile badge is only a label.</p>
+      <div id="config-table" class="formula-anchors"></div>
+    </details>
+  </main>
+
+  <footer class="footer">
+    <div class="footer__inner">
+      <p>Educational estimates for Malaysian students. Not licensed financial advice. Returns are not guaranteed.</p>
+      <p style="margin-top:4px">Saved investments and sketches are stored in plain text on this server so they reload after a restart.</p>
+    </div>
+  </footer>
+
+  <dialog id="clear-dialog" aria-labelledby="clear-dialog-title">
+    <div class="dialog-body">
+      <h2 id="clear-dialog-title" class="text-h2">Clear suggestion history?</h2>
+      <p class="small" style="margin-top:8px">This permanently removes <span id="clear-count">every saved suggestion</span> from data/suggestion_history.txt. It cannot be undone.</p>
+      <div class="cluster" style="margin-top:20px;justify-content:flex-end">
+        <form method="dialog"><button type="submit" class="btn btn-secondary">Cancel</button></form>
+        <button id="confirm-clear" type="button" class="btn btn-danger">Clear history</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="/recommend/page.js" defer></script>
+</body>
+</html>
+</file>
+
+<file path="src/main/resources/static/recommend/page.js">
+(function () {
+  const QUESTIONS = [
+    {
+      id: 1,
+      title: 'How long can you keep this money invested?',
+      options: [
+        { label: 'Less than 1 year', points: 1 },
+        { label: '1 to 3 years', points: 2 },
+        { label: 'More than 3 years', points: 3 },
+      ],
+    },
+    {
+      id: 2,
+      title: 'If your investment fell 15% in a month, what would you do?',
+      options: [
+        { label: 'Sell everything', points: 1 },
+        { label: 'Hold and wait', points: 2 },
+        { label: 'Buy more', points: 3 },
+      ],
+    },
+    {
+      id: 3,
+      title: 'What is your main goal?',
+      options: [
+        { label: 'Protect my savings', points: 1 },
+        { label: 'Grow steadily', points: 2 },
+        { label: 'Maximise long-term growth', points: 3 },
+      ],
+    },
+    {
+      id: 4,
+      title: 'How much investing experience do you have?',
+      options: [
+        { label: 'This is my first time', points: 1 },
+        { label: 'I have invested a little', points: 2 },
+        { label: 'I invest regularly', points: 3 },
+      ],
+    },
+    {
+      id: 5,
+      title: 'When might you need this money?',
+      options: [
+        { label: 'Within 1 year', points: 1 },
+        { label: 'In 1 to 3 years', points: 2 },
+        { label: 'After 3 years', points: 3 },
+      ],
+    },
+    {
+      id: 6,
+      title: 'Which statement fits you?',
+      options: [
+        { label: 'I cannot afford to lose any money', points: 1 },
+        { label: 'I can accept a small loss', points: 2 },
+        { label: 'I can accept large swings for higher growth', points: 3 },
+      ],
+    },
+  ];
+
+  const BUCKET_NAMES = ['Risk-free cash', 'ASB', 'Gold'];
+
+  const form = document.getElementById('quiz-form');
+  const amountInput = document.getElementById('amount');
+  const questions = document.getElementById('questions');
+  const submitButton = document.getElementById('quiz-submit');
+  const quizError = document.getElementById('quiz-error');
+  const resultEmpty = document.getElementById('result-empty');
+  const resultContent = document.getElementById('result-content');
+  const profileBadge = document.getElementById('profile-badge');
+  const resultMeta = document.getElementById('result-meta');
+  const resultAmount = document.getElementById('result-amount');
+  const resultBar = document.getElementById('result-bar');
+  const resultBuckets = document.getElementById('result-buckets');
+  const resultStatus = document.getElementById('result-status');
+  const historyStatus = document.getElementById('history-status');
+  const historyList = document.getElementById('history-list');
+  const historyEmpty = document.getElementById('history-empty');
+  const historyError = document.getElementById('history-error');
+  const clearButton = document.getElementById('clear-history');
+  const clearDialog = document.getElementById('clear-dialog');
+  const clearCount = document.getElementById('clear-count');
+  const confirmClear = document.getElementById('confirm-clear');
+  const configTable = document.getElementById('config-table');
+
+  let historyRecords = [];
+
+  function formatTimestamp(value) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) {
+      return value;
+    }
+    return date.toLocaleString('en-MY', { dateStyle: 'medium', timeStyle: 'short' });
+  }
+
+  function renderQuestions() {
+    questions.innerHTML = QUESTIONS.map(function (question) {
+      const options = question.options.map(function (option, index) {
+        return '<label class="option-card">'
+          + '<input type="radio" name="q' + question.id + '" value="' + option.points + '"'
+          + (index === 0 ? ' required' : '')
+          + ' class="checkbox" style="width:20px;height:20px">'
+          + '<span class="small" style="color:var(--ink)">' + escapeHtml(option.label) + '</span>'
+          + '</label>';
+      }).join('');
+      return '<fieldset class="quiz-question">'
+        + '<legend>' + question.id + '. ' + escapeHtml(question.title) + '</legend>'
+        + '<div class="quiz-options">' + options + '</div>'
+        + '</fieldset>';
+    }).join('');
+  }
+
+  function collectAnswers() {
+    const answers = [];
+    for (let i = 0; i < QUESTIONS.length; i++) {
+      const chosen = form.querySelector('input[name="q' + QUESTIONS[i].id + '"]:checked');
+      if (!chosen) {
+        return null;
+      }
+      answers.push(Number(chosen.value));
+    }
+    return answers;
+  }
+
+  function updateSubmitState() {
+    const answers = collectAnswers();
+    submitButton.disabled = !answers;
+    if (answers) {
+      setInlineStatus(quizError, '', 'error');
+    }
+  }
+
+  function renderResult(result) {
+    resultEmpty.hidden = true;
+    resultContent.hidden = false;
+
+    profileBadge.className = 'pill profile-' + result.profile.toLowerCase();
+    profileBadge.textContent = titleCase(result.profile);
+    resultMeta.textContent = 'Score ' + result.score + ' of 18 · ' + formatTimestamp(result.timestamp);
+    resultAmount.textContent = formatRM(result.amount) + ' split';
+
+    resultBar.innerHTML = result.buckets.map(function (bucket, index) {
+      return '<span class="bucket-' + index + '" style="height:100%;width:' + bucket.pct + '%"></span>';
+    }).join('');
+    resultBar.setAttribute('aria-label', result.buckets.map(function (bucket) {
+      return bucket.name + ' ' + bucket.pct + ' percent, ' + formatRM(bucket.amount);
+    }).join('; '));
+
+    resultBuckets.innerHTML = result.buckets.map(function (bucket, index) {
+      return '<div class="result-bucket">'
+        + '<div class="result-bucket__top">'
+        + '<p class="small" style="font-weight:600;color:var(--ink)">' + escapeHtml(bucket.name) + '</p>'
+        + '<span class="small" style="font-weight:600">' + bucket.pct + '%</span>'
+        + '</div>'
+        + '<p class="result-bucket__amount">' + formatRM(bucket.amount) + '</p>'
+        + '<div class="mini-track"><span class="bucket-' + index + '" style="width:' + bucket.pct + '%"></span></div>'
+        + '</div>';
+    }).join('');
+
+    resultStatus.textContent = 'Suggestion ready: ' + titleCase(result.profile) + ' profile, score ' + result.score + ' of 18.';
+  }
+
+  function renderHistory() {
+    historyList.innerHTML = historyRecords.map(function (record) {
+      const amounts = [record.riskFreeAmt, record.asbAmt, record.goldAmt];
+      const buckets = BUCKET_NAMES.map(function (name, index) {
+        return '<div><dt class="field-label">' + escapeHtml(name) + '</dt>'
+          + '<dd class="mono-num" style="margin:2px 0 0;font-weight:600">' + formatRM(amounts[index]) + '</dd></div>';
+      }).join('');
+
+      return '<article class="card card--tight history-card">'
+        + '<div class="history-card__head">'
+        + '<div>'
+        + '<p class="text-h3 mono-num">' + formatRM(record.amount) + ' · ' + escapeHtml(titleCase(record.profile)) + '</p>'
+        + '<p class="small">' + escapeHtml(formatTimestamp(record.timestamp)) + ' · score ' + record.score + '/18</p>'
+        + '</div>'
+        + '<span class="pill profile-' + record.profile.toLowerCase() + '">' + escapeHtml(record.profile) + '</span>'
+        + '</div>'
+        + '<dl class="history-card__buckets">' + buckets + '</dl>'
+        + '</article>';
+    }).join('');
+    historyEmpty.hidden = historyRecords.length !== 0;
+  }
+
+  async function loadHistory() {
+    historyStatus.textContent = 'Loading history...';
+    historyError.hidden = true;
+    try {
+      const records = await api('/api/suggestions/history');
+      historyRecords = Array.isArray(records) ? records : [];
+      renderHistory();
+      historyStatus.textContent = historyRecords.length === 0
+        ? ''
+        : historyRecords.length + ' saved suggestion' + (historyRecords.length === 1 ? '' : 's') + '.';
+    } catch (error) {
+      historyStatus.textContent = '';
+      historyEmpty.hidden = true;
+      setInlineStatus(historyError, error.message, 'error');
+    }
+  }
+
+  function anchorCard(title, range, percentages, names) {
+    const bar = percentages.map(function (pct, index) {
+      return '<span class="bucket-' + index + '" style="width:' + pct + '%"></span>';
+    }).join('');
+    const list = percentages.map(function (pct, index) {
+      return '<li style="display:flex;justify-content:space-between;gap:8px;padding:2px 0"><span class="small">' + escapeHtml(names[index] || BUCKET_NAMES[index]) + '</span><span class="mono-num small">' + pct + '%</span></li>';
+    }).join('');
+    return '<div class="anchor-card">'
+      + '<p class="field-label">' + escapeHtml(title) + '</p>'
+      + '<p class="small" style="margin-top:2px">Score ' + escapeHtml(range) + '</p>'
+      + '<div class="anchor-bar">' + bar + '</div>'
+      + '<ul style="list-style:none;margin:8px 0 0;padding:0">' + list + '</ul>'
+      + '</div>';
+  }
+
+  async function loadConfig() {
+    try {
+      const formula = await api('/api/suggestions/config');
+      const names = Array.isArray(formula.bucketNames) ? formula.bucketNames : BUCKET_NAMES;
+      configTable.innerHTML = anchorCard('Fully conservative anchor', formula.minScore, formula.conservativePct, names)
+        + anchorCard('Fully aggressive anchor', formula.maxScore, formula.aggressivePct, names);
+    } catch (error) {
+      configTable.innerHTML = '<p class="text-small error-text">' + escapeHtml(error.message) + '</p>';
+    }
+  }
+
+  form.addEventListener('submit', async function (event) {
+    event.preventDefault();
+    if (!form.reportValidity()) {
+      return;
+    }
+    const answers = collectAnswers();
+    if (!answers) {
+      setInlineStatus(quizError, 'Answer all six questions before continuing.', 'error');
+      return;
+    }
+    const amount = Number(amountInput.value);
+    if (!Number.isFinite(amount) || amount < 10) {
+      setInlineStatus(quizError, 'Enter an amount of at least RM10.', 'error');
+      amountInput.focus();
+      return;
+    }
+
+    setInlineStatus(quizError, '', 'error');
+    submitButton.disabled = true;
+    submitButton.textContent = 'Calculating...';
+    resultStatus.textContent = 'Calculating your suggestion.';
+
+    try {
+      const result = await api('/api/suggestions', {
+        method: 'POST',
+        body: JSON.stringify({ amount: amount, answers: answers }),
+      });
+      renderResult(result);
+      await loadHistory();
+    } catch (error) {
+      setInlineStatus(quizError, error.message, 'error');
+      resultStatus.textContent = 'Suggestion failed.';
+    } finally {
+      submitButton.textContent = 'Get my suggestion';
+      updateSubmitState();
+    }
+  });
+
+  form.addEventListener('change', updateSubmitState);
+  form.addEventListener('input', function () {
+    quizError.hidden = true;
+  });
+
+  clearButton.addEventListener('click', function () {
+    clearCount.textContent = historyRecords.length === 0
+      ? 'every saved suggestion'
+      : historyRecords.length + ' saved suggestion' + (historyRecords.length === 1 ? '' : 's');
+    if (!clearDialog.open) {
+      clearDialog.showModal();
+    }
+  });
+
+  clearDialog.addEventListener('click', function (event) {
+    if (event.target === clearDialog) {
+      clearDialog.close();
+    }
+  });
+
+  confirmClear.addEventListener('click', async function () {
+    confirmClear.disabled = true;
+    try {
+      await api('/api/suggestions/history', { method: 'DELETE' });
+      clearDialog.close();
+      historyRecords = [];
+      renderHistory();
+      historyStatus.textContent = 'History cleared.';
+      setInlineStatus(historyError, '', 'error');
+    } catch (error) {
+      clearDialog.close();
+      setInlineStatus(historyError, error.message, 'error');
+    } finally {
+      confirmClear.disabled = false;
+    }
+  });
+
+  renderQuestions();
+  updateSubmitState();
+  loadHistory();
+  loadConfig();
+})();
+</file>
+
+<file path="src/main/resources/static/roi/page.html">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ROI projection · Melabor</title>
+  <meta name="description" content="Project the possible growth of a Malaysian student investment with equal or month-by-month contributions.">
+  <meta name="theme-color" content="#FAFAFA">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/globals.css">
+  <script src="/globals.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="brand" href="/"><img class="brand-logo" src="/logo.webp" alt="Melabor" width="1200" height="253"></a>
+      <nav class="site-nav" aria-label="Primary">
+        <button id="menu-button" type="button" class="menu-button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu" aria-expanded="false">
+          <span class="menu-lines" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span>Menu</span>
+        </button>
+        <ul id="site-menu" class="site-menu" popover="auto">
+          <li><a class="nav-link" href="/">Home</a></li>
+          <li><a class="nav-link" href="/library">Library</a></li>
+          <li><a class="nav-link" href="/roi" aria-current="page">ROI</a></li>
+          <li><a class="nav-link" href="/compare">Compare</a></li>
+          <li><a class="nav-link" href="/recommend">Recommend</a></li>
+          <li><a class="nav-link" href="/chatbot">Ask Melaboss</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="page">
+    <section class="page-head" aria-labelledby="roi-title">
+      <p class="eyebrow">ROI</p>
+      <h1 id="roi-title" class="text-h1">Project your returns</h1>
+      <p class="text-lead">Choose an investment and a contribution plan. The chart updates as you type, showing a conservative, average and best-case path from the recorded return band.</p>
+    </section>
+
+    <p id="roi-status" role="status" aria-live="polite" class="sr-only"></p>
+
+    <div class="split section">
+      <section class="card" aria-labelledby="roi-form-title">
+        <h2 id="roi-form-title" class="text-h2">Projection inputs</h2>
+        <form id="roi-form" class="stack" style="margin-top:16px">
+          <div class="field">
+            <label for="roi-investment" class="label">Investment</label>
+            <select id="roi-investment" name="id" required class="select">
+              <option value="">Loading investments...</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <span class="label" id="mode-label">Contribution mode</span>
+            <div class="mode-toggle" role="radiogroup" aria-labelledby="mode-label">
+              <label><input type="radio" name="mode" value="equal" checked><span>Equal monthly</span></label>
+              <label><input type="radio" name="mode" value="custom"><span>Custom by month</span></label>
+            </div>
+          </div>
+
+          <div id="equal-panel" class="mode-panel field">
+            <label for="roi-monthly" class="label">Monthly contribution (RM)</label>
+            <input id="roi-monthly" name="monthly" type="number" min="0" max="10000000" step="any" value="200" inputmode="decimal" class="input mono-num">
+            <p class="hint">Use 0 for a one-off amount.</p>
+          </div>
+
+          <div id="custom-panel" class="mode-panel" hidden>
+            <span class="label">Contribution by calendar month (RM)</span>
+            <div class="month-grid" style="margin-top:8px">
+              <label class="month-field"><span>Jan</span><input type="number" id="roi-jan" name="jan" min="0" max="10000000" step="any" value="200" inputmode="decimal"></label>
+              <label class="month-field"><span>Feb</span><input type="number" id="roi-feb" name="feb" min="0" max="10000000" step="any" value="200" inputmode="decimal"></label>
+              <label class="month-field"><span>Mar</span><input type="number" id="roi-mar" name="mar" min="0" max="10000000" step="any" value="150" inputmode="decimal"></label>
+              <label class="month-field"><span>Apr</span><input type="number" id="roi-apr" name="apr" min="0" max="10000000" step="any" value="150" inputmode="decimal"></label>
+              <label class="month-field"><span>May</span><input type="number" id="roi-may" name="may" min="0" max="10000000" step="any" value="200" inputmode="decimal"></label>
+              <label class="month-field"><span>Jun</span><input type="number" id="roi-jun" name="jun" min="0" max="10000000" step="any" value="0" inputmode="decimal"></label>
+              <label class="month-field"><span>Jul</span><input type="number" id="roi-jul" name="jul" min="0" max="10000000" step="any" value="300" inputmode="decimal"></label>
+              <label class="month-field"><span>Aug</span><input type="number" id="roi-aug" name="aug" min="0" max="10000000" step="any" value="200" inputmode="decimal"></label>
+              <label class="month-field"><span>Sep</span><input type="number" id="roi-sep" name="sep" min="0" max="10000000" step="any" value="200" inputmode="decimal"></label>
+              <label class="month-field"><span>Oct</span><input type="number" id="roi-oct" name="oct" min="0" max="10000000" step="any" value="200" inputmode="decimal"></label>
+              <label class="month-field"><span>Nov</span><input type="number" id="roi-nov" name="nov" min="0" max="10000000" step="any" value="200" inputmode="decimal"></label>
+              <label class="month-field"><span>Dec</span><input type="number" id="roi-dec" name="dec" min="0" max="10000000" step="any" value="400" inputmode="decimal"></label>
+            </div>
+            <p class="hint" style="margin-top:8px">The twelve-month pattern repeats for horizons longer than a year.</p>
+          </div>
+
+          <div class="field">
+            <label for="roi-months" class="label">Months</label>
+            <input id="roi-months" name="months" type="number" min="1" max="600" step="1" value="36" inputmode="numeric" required class="input mono-num">
+            <p class="hint">1 to 600 months. 36 months is three years.</p>
+            <div class="cluster" style="margin-top:8px" role="group" aria-label="Quick horizon">
+              <button type="button" data-months="12" class="btn btn-secondary btn-sm">1 year</button>
+              <button type="button" data-months="36" class="btn btn-secondary btn-sm">3 years</button>
+              <button type="button" data-months="60" class="btn btn-secondary btn-sm">5 years</button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">Project growth</button>
+          <p id="roi-error" role="alert" hidden class="text-small error-text"></p>
+        </form>
+        <p class="footnote">This is a mathematical projection, not a forecast. Market-linked products can lose value.</p>
+      </section>
+
+      <section id="roi-results" aria-labelledby="roi-result-title" aria-busy="true">
+        <h2 id="roi-result-title" class="sr-only">Projection results</h2>
+        <div id="roi-summary" class="grid-2"></div>
+
+        <figure class="chart-card">
+          <figcaption>
+            <h2 id="roi-chart-title" class="text-h2">Projected value</h2>
+            <p id="roi-chart-desc" class="small" style="margin-top:4px">Choose an investment, then project its growth.</p>
+          </figcaption>
+          <div id="roi-chart-wrap" class="chart-wrap">
+            <p class="small">Loading projection...</p>
+          </div>
+          <ul class="chart-legend" aria-label="Chart legend">
+            <li><span class="swatch swatch-invested" aria-hidden="true"></span>Invested (dashed)</li>
+            <li><span class="swatch swatch-conservative" aria-hidden="true"></span>Conservative (dotted)</li>
+            <li><span class="swatch swatch-average" aria-hidden="true"></span>Average (solid)</li>
+            <li><span class="swatch swatch-best" aria-hidden="true"></span>Best case (solid)</li>
+          </ul>
+        </figure>
+
+        <details class="disclosure">
+          <summary>View projected data table</summary>
+          <div id="roi-table" style="margin-top:12px"></div>
+        </details>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer__inner">
+      <p>Educational estimates for Malaysian students. Not licensed financial advice. Returns are not guaranteed.</p>
+      <p style="margin-top:4px">Saved investments and sketches are stored in plain text on this server so they reload after a restart.</p>
+    </div>
+  </footer>
+
+  <script src="/roi/page.js" defer></script>
+</body>
+</html>
+</file>
+
+<file path="src/main/resources/static/roi/page.js">
+(function () {
+  const form = document.getElementById('roi-form');
+  const select = document.getElementById('roi-investment');
+  const monthlyInput = document.getElementById('roi-monthly');
+  const monthsInput = document.getElementById('roi-months');
+  const errorBox = document.getElementById('roi-error');
+  const summary = document.getElementById('roi-summary');
+  const chartWrap = document.getElementById('roi-chart-wrap');
+  const chartDesc = document.getElementById('roi-chart-desc');
+  const tableWrap = document.getElementById('roi-table');
+  const results = document.getElementById('roi-results');
+  const status = document.getElementById('roi-status');
+  const quickButtons = document.querySelectorAll('[data-months]');
+  const equalPanel = document.getElementById('equal-panel');
+  const customPanel = document.getElementById('custom-panel');
+  const monthInputs = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+    .map(function (name) { return document.getElementById('roi-' + name); });
+
+  const series = [
+    { key: 'invested', css: 'chart-invested', label: 'Invested' },
+    { key: 'conservative', css: 'chart-conservative', label: 'Conservative' },
+    { key: 'average', css: 'chart-average', label: 'Average' },
+    { key: 'best', css: 'chart-best', label: 'Best case' },
+  ];
+
+  function currentMode() {
+    const checked = form.querySelector('input[name="mode"]:checked');
+    return checked ? checked.value : 'equal';
+  }
+
+  function monthValues() {
+    return monthInputs.map(function (input) {
+      return Number(input.value) || 0;
+    });
+  }
+
+  function loadingState() {
+    results.setAttribute('aria-busy', 'true');
+    errorBox.hidden = true;
+    let cards = '';
+    for (let i = 0; i < 4; i++) {
+      cards += '<div class="stat"><div class="skeleton" style="height:14px;width:96px"></div><div class="skeleton" style="height:28px;width:128px;margin-top:8px"></div></div>';
+    }
+    summary.innerHTML = cards;
+    chartWrap.innerHTML = '<p class="small">Loading projection...</p>';
+    tableWrap.innerHTML = '';
+    status.textContent = 'Loading projection.';
+  }
+
+  async function loadInvestments() {
+    try {
+      const investments = await api('/api/investments?filter=all');
+      select.innerHTML = '';
+      if (!Array.isArray(investments) || investments.length === 0) {
+        select.innerHTML = '<option value="">No investments available</option>';
+        return false;
+      }
+      investments.forEach(function (investment) {
+        const option = document.createElement('option');
+        option.value = investment.id;
+        option.textContent = investment.name + ' · ' + investment.group;
+        select.appendChild(option);
+      });
+      const preferred = investments.find(function (investment) {
+        return investment.id === 'asb';
+      });
+      select.value = preferred ? preferred.id : investments[0].id;
+      return true;
+    } catch (error) {
+      select.innerHTML = '<option value="">Could not load investments</option>';
+      showError(error);
+      return false;
+    }
+  }
+
+  function summaryCard(label, value, note, gain) {
+    let gainHtml = '';
+    if (typeof gain === 'number') {
+      const positive = gain >= 0;
+      gainHtml = '<p class="text-small ' + (positive ? 'gain-text' : 'loss-text') + '" style="margin-top:4px;font-weight:700">'
+        + (positive ? '+' : '') + formatRM(gain) + ' vs invested</p>';
+    }
+    return '<div class="stat">'
+      + '<p class="stat__label">' + escapeHtml(label) + '</p>'
+      + '<p class="stat__value">' + formatRM(value) + '</p>'
+      + '<p class="small" style="margin-top:4px">' + escapeHtml(note) + '</p>'
+      + gainHtml
+      + '</div>';
+  }
+
+  function renderSummary(data, custom) {
+    const last = data.months;
+    const invested = data.invested[last];
+    summary.innerHTML = [
+      summaryCard('Total invested', invested, custom ? 'Your month-by-month contributions' : 'Your contributions only'),
+      summaryCard('Conservative', data.conservative[last], data.returnLow + '% p.a.', data.conservative[last] - invested),
+      summaryCard('Average', data.average[last], 'Midpoint of the range', data.average[last] - invested),
+      summaryCard('Best case', data.best[last], data.returnHigh + '% p.a.', data.best[last] - invested),
+    ].join('');
+  }
+
+  function renderChart(data) {
+    const width = 760;
+    const height = 340;
+    const pad = { top: 18, right: 18, bottom: 38, left: 64 };
+    const count = data.months + 1;
+    const allValues = data.conservative.concat(data.invested, data.best, data.average);
+    const minValue = Math.min(0, Math.min.apply(null, allValues));
+    const maxValue = Math.max(1, Math.max.apply(null, allValues));
+    const span = maxValue - minValue || 1;
+    const innerWidth = width - pad.left - pad.right;
+    const innerHeight = height - pad.top - pad.bottom;
+
+    function x(index) {
+      return pad.left + innerWidth * (index / (count - 1 || 1));
+    }
+
+    function y(value) {
+      return pad.top + innerHeight * (1 - (value - minValue) / span);
+    }
+
+    function path(values) {
+      let points = '';
+      for (let i = 0; i < values.length; i++) {
+        points += (i === 0 ? 'M' : 'L') + x(i).toFixed(1) + ' ' + y(values[i]).toFixed(1);
+      }
+      return points;
+    }
+
+    let grid = '';
+    for (let step = 0; step <= 4; step++) {
+      const value = minValue + span * step / 4;
+      const gridY = y(value);
+      grid += '<line x1="' + pad.left + '" y1="' + gridY.toFixed(1) + '" x2="' + (width - pad.right) + '" y2="' + gridY.toFixed(1) + '" stroke="var(--line)" stroke-width="1"></line>';
+      grid += '<text class="chart-label" x="' + (pad.left - 10) + '" y="' + (gridY + 4).toFixed(1) + '" text-anchor="end">' + formatCompactRM(value) + '</text>';
+    }
+
+    const zeroY = y(0);
+    if (zeroY >= pad.top && zeroY <= height - pad.bottom) {
+      grid += '<line x1="' + pad.left + '" y1="' + zeroY.toFixed(1) + '" x2="' + (width - pad.right) + '" y2="' + zeroY.toFixed(1) + '" stroke="var(--muted)" stroke-width="1" stroke-dasharray="2 4"></line>';
+    }
+
+    let xLabels = '';
+    const tickStep = Math.max(1, Math.ceil(data.months / 6));
+    for (let month = 0; month <= data.months; month += tickStep) {
+      xLabels += '<text class="chart-label" x="' + x(month).toFixed(1) + '" y="' + (height - pad.bottom + 20) + '" text-anchor="middle">' + month + '</text>';
+    }
+    if (data.months % tickStep !== 0) {
+      xLabels += '<text class="chart-label" x="' + x(data.months).toFixed(1) + '" y="' + (height - pad.bottom + 20) + '" text-anchor="middle">' + data.months + '</text>';
+    }
+    xLabels += '<text class="chart-label" x="' + (pad.left + innerWidth / 2).toFixed(1) + '" y="' + (height - 4) + '" text-anchor="middle">Months</text>';
+
+    let lines = '';
+    series.forEach(function (item) {
+      lines += '<path class="' + item.css + '" fill="none" stroke-width="2" vector-effect="non-scaling-stroke" d="' + path(data[item.key]) + '"></path>';
+    });
+
+    return '<svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-labelledby="roi-chart-title roi-chart-desc" class="chart-fade-in" style="height:auto;width:100%">'
+      + grid
+      + lines
+      + xLabels
+      + '</svg>';
+  }
+
+  function renderTable(data) {
+    const step = Math.max(1, Math.ceil((data.months + 1) / 12));
+    const indices = [];
+    for (let month = 0; month <= data.months; month += step) {
+      indices.push(month);
+    }
+    if (indices[indices.length - 1] !== data.months) {
+      indices.push(data.months);
+    }
+
+    let rows = '';
+    indices.forEach(function (month) {
+      rows += '<tr>'
+        + '<td class="mono-num">' + month + '</td>'
+        + '<td class="mono-num" style="text-align:right">' + formatRM(data.invested[month]) + '</td>'
+        + '<td class="mono-num" style="text-align:right">' + formatRM(data.conservative[month]) + '</td>'
+        + '<td class="mono-num" style="text-align:right">' + formatRM(data.average[month]) + '</td>'
+        + '<td class="mono-num" style="text-align:right">' + formatRM(data.best[month]) + '</td>'
+        + '</tr>';
+    });
+
+    tableWrap.innerHTML = '<div style="overflow-x:auto">'
+      + '<table class="data-table">'
+      + '<caption class="sr-only">Projected values by month for ' + escapeHtml(data.name) + '</caption>'
+      + '<thead><tr>'
+      + '<th scope="col">Month</th>'
+      + '<th scope="col" style="text-align:right">Invested</th>'
+      + '<th scope="col" style="text-align:right">Conservative</th>'
+      + '<th scope="col" style="text-align:right">Average</th>'
+      + '<th scope="col" style="text-align:right">Best case</th>'
+      + '</tr></thead>'
+      + '<tbody>' + rows + '</tbody>'
+      + '</table></div>';
+  }
+
+  function render(data, custom) {
+    const last = data.months;
+    renderSummary(data, custom);
+    chartWrap.innerHTML = renderChart(data);
+    renderTable(data);
+    const planText = custom
+      ? 'your custom month-by-month plan'
+      : formatRM(Number(monthlyInput.value)) + ' per month';
+    chartDesc.textContent = 'Projected value for ' + data.name + ' over ' + data.months
+      + ' months with ' + planText + '. Conservative '
+      + formatRM(data.conservative[last]) + ', average ' + formatRM(data.average[last])
+      + ', best case ' + formatRM(data.best[last]) + '.';
+    status.textContent = 'Projection updated for ' + data.name + '.';
+    results.setAttribute('aria-busy', 'false');
+  }
+
+  function showError(error) {
+    results.setAttribute('aria-busy', 'false');
+    errorBox.textContent = error && error.message ? error.message : 'The projection could not be calculated.';
+    errorBox.hidden = false;
+    summary.innerHTML = '';
+    chartWrap.innerHTML = '<p class="text-small error-text">' + escapeHtml(errorBox.textContent) + '</p>';
+    chartDesc.textContent = 'The projection could not be calculated.';
+    tableWrap.innerHTML = '';
+    status.textContent = 'Projection failed.';
+  }
+
+  function validInputs() {
+    const months = Number(monthsInput.value);
+    if (!select.value) {
+      return 'Choose an investment first.';
+    }
+    if (!Number.isFinite(months) || months < 1 || months > 600) {
+      return 'Months must be between 1 and 600.';
+    }
+    if (currentMode() === 'equal') {
+      const monthly = Number(monthlyInput.value);
+      if (!Number.isFinite(monthly) || monthly < 0) {
+        return 'Monthly contribution must be zero or greater.';
+      }
+    } else {
+      const values = monthValues();
+      for (let i = 0; i < values.length; i++) {
+        if (!Number.isFinite(values[i]) || values[i] < 0) {
+          return 'Each month must be zero or greater.';
+        }
+      }
+    }
+    return null;
+  }
+
+  function buildQuery() {
+    const id = select.value;
+    const months = Number(monthsInput.value);
+    if (currentMode() === 'custom') {
+      return '?id=' + encodeURIComponent(id)
+        + '&months=' + encodeURIComponent(months)
+        + '&contributions=' + encodeURIComponent(monthValues().join(','));
+    }
+    return '?id=' + encodeURIComponent(id)
+      + '&monthly=' + encodeURIComponent(Number(monthlyInput.value))
+      + '&months=' + encodeURIComponent(months);
+  }
+
+  async function project(options) {
+    const settings = options || {};
+    const problem = validInputs();
+    if (problem) {
+      if (settings.initial) {
+        showError(new Error(problem));
+      }
+      return;
+    }
+    if (settings.loading) {
+      loadingState();
+    } else {
+      results.setAttribute('aria-busy', 'true');
+      errorBox.hidden = true;
+      status.textContent = 'Updating projection.';
+    }
+    try {
+      const data = await api('/api/roi' + buildQuery());
+      render(data, currentMode() === 'custom');
+    } catch (error) {
+      showError(error);
+    }
+  }
+
+  const debouncedProject = debounce(function () {
+    project({});
+  }, 200);
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    if (!form.reportValidity()) {
+      return;
+    }
+    project({ loading: true });
+  });
+
+  form.addEventListener('input', function () {
+    errorBox.hidden = true;
+    debouncedProject();
+  });
+
+  form.addEventListener('change', function () {
+    debouncedProject();
+  });
+
+  form.querySelectorAll('input[name="mode"]').forEach(function (radio) {
+    radio.addEventListener('change', function () {
+      const custom = currentMode() === 'custom';
+      equalPanel.hidden = custom;
+      customPanel.hidden = !custom;
+      debouncedProject();
+    });
+  });
+
+  quickButtons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      monthsInput.value = button.dataset.months;
+      project({});
+    });
+  });
+
+  (async function start() {
+    loadingState();
+    const ready = await loadInvestments();
+    if (ready) {
+      project({ loading: true });
+    } else {
+      results.setAttribute('aria-busy', 'false');
+    }
+  })();
+})();
+</file>
+
+<file path="src/main/resources/static/globals.js">
+(function () {
+  window.api = async function api(path, options) {
+    const settings = Object.assign({}, options || {});
+    settings.headers = Object.assign({ 'Content-Type': 'application/json' }, settings.headers || {});
+    const response = await fetch(path, settings);
+    const text = await response.text();
+    let data = null;
+    if (text) {
+      try {
+        data = JSON.parse(text);
+      } catch (error) {
+        data = text;
+      }
+    }
+    if (!response.ok) {
+      const message = data && data.error ? data.error : 'Request failed (' + response.status + ')';
+      const error = new Error(message);
+      error.status = response.status;
+      throw error;
+    }
+    return data;
+  };
+
+  window.formatRM = function formatRM(value, decimals) {
+    const places = typeof decimals === 'number' ? decimals : 0;
+    return new Intl.NumberFormat('en-MY', {
+      style: 'currency',
+      currency: 'MYR',
+      minimumFractionDigits: places,
+      maximumFractionDigits: places,
+    }).format(Number(value) || 0);
+  };
+
+  window.formatCompactRM = function formatCompactRM(value) {
+    const amount = Number(value) || 0;
+    const sign = amount < 0 ? '-' : '';
+    const size = Math.abs(amount);
+    if (size >= 1000000) {
+      return sign + 'RM' + (size / 1000000).toFixed(1) + 'm';
+    }
+    if (size >= 1000) {
+      return sign + 'RM' + (size / 1000).toFixed(0) + 'k';
+    }
+    return sign + 'RM' + Math.round(size);
+  };
+
+  window.escapeHtml = function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (character) {
+      return {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      }[character];
+    });
+  };
+
+  window.icon = function icon(name, extraClass) {
+    return '<svg class="icon ' + (extraClass || '') + '" aria-hidden="true" focusable="false">'
+      + '<use href="/icons.svg#' + escapeHtml(name) + '"></use></svg>';
+  };
+
+  window.titleCase = function titleCase(value) {
+    return String(value || '').toLowerCase().replace(/\b[a-z]/g, function (letter) {
+      return letter.toUpperCase();
+    });
+  };
+
+  window.riskClass = function riskClass(value) {
+    return 'risk-' + Math.max(1, Math.min(5, Number(value) || 1));
+  };
+
+  window.riskTextClass = function riskTextClass(value) {
+    return 'risk-ink-' + Math.max(1, Math.min(5, Number(value) || 1));
+  };
+
+  window.riskMeter = function riskMeter(min, max) {
+    const low = Math.max(1, Math.min(5, Number(min) || 1));
+    const high = Math.max(low, Math.min(5, Number(max) || low));
+    let segments = '';
+    for (let level = 1; level <= 5; level++) {
+      const tone = level >= low && level <= high ? riskClass(level) : '';
+      segments += '<span class="risk-segment ' + tone + '"></span>';
+    }
+    return '<span class="risk-meter" aria-hidden="true">' + segments + '</span>';
+  };
+
+  window.debounce = function debounce(callback, wait) {
+    let timer = null;
+    return function debounced() {
+      const args = arguments;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(function () {
+        callback.apply(null, args);
+      }, wait);
+    };
+  };
+
+  window.setInlineStatus = function setInlineStatus(element, message, tone) {
+    if (!element) {
+      return;
+    }
+    element.textContent = message || '';
+    element.hidden = !message;
+    element.classList.toggle('error-text', tone === 'error');
+  };
+
+  window.prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  window.initReveal = function initReveal() {
+    const sections = document.querySelectorAll('.reveal');
+    if (!sections.length) {
+      return;
+    }
+    if (window.prefersReducedMotion.matches) {
+      sections.forEach(function (section) {
+        section.classList.add('is-visible');
+      });
+      return;
+    }
+    if (!('IntersectionObserver' in window)) {
+      sections.forEach(function (section) {
+        section.classList.add('is-visible');
+      });
+      return;
+    }
+    const observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.2, rootMargin: '0px 0px -10% 0px' });
+    sections.forEach(function (section) {
+      observer.observe(section);
+    });
+  };
+
+  function initNavUnderline() {
+    const nav = document.querySelector('.site-nav');
+    const menu = document.getElementById('site-menu');
+    const active = menu ? menu.querySelector('.nav-link[aria-current="page"]') : null;
+    if (!nav || !menu || !active) {
+      return;
+    }
+    const bar = document.createElement('span');
+    bar.className = 'nav-underline';
+    bar.setAttribute('aria-hidden', 'true');
+    nav.appendChild(bar);
+
+    function position() {
+      if (window.matchMedia('(max-width: 1023px)').matches) {
+        bar.style.opacity = '0';
+        return;
+      }
+      const navRect = nav.getBoundingClientRect();
+      const linkRect = active.getBoundingClientRect();
+      bar.style.width = Math.max(0, linkRect.width - 24) + 'px';
+      bar.style.transform = 'translateX(' + (linkRect.left - navRect.left + 12) + 'px)';
+      bar.style.opacity = '1';
+    }
+
+    position();
+    window.addEventListener('resize', position);
+    window.addEventListener('load', position);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(position);
+    }
+    menu.addEventListener('toggle', position);
+  }
+
+  function syncNavigationMode() {
+    const menu = document.getElementById('site-menu');
+    const button = document.getElementById('menu-button');
+    if (!menu || !button) {
+      return;
+    }
+    const wide = window.matchMedia('(min-width: 1024px)');
+    function sync() {
+      if (wide.matches) {
+        menu.removeAttribute('popover');
+        button.setAttribute('aria-expanded', 'false');
+      } else {
+        menu.setAttribute('popover', 'auto');
+        button.setAttribute('aria-expanded', 'false');
+      }
+    }
+    sync();
+    wide.addEventListener('change', sync);
+    const observer = new MutationObserver(function () {
+      let open = false;
+      try {
+        open = menu.matches(':popover-open');
+      } catch (error) {
+        open = false;
+      }
+      button.setAttribute('aria-expanded', String(open));
+    });
+    observer.observe(menu, { attributes: true, attributeFilter: ['class', 'popover'] });
+    menu.addEventListener('toggle', function (event) {
+      button.setAttribute('aria-expanded', String(event.newState === 'open'));
+    });
+  }
+
+  function start() {
+    syncNavigationMode();
+    initNavUnderline();
+    initReveal();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
+  }
+})();
+</file>
+
+<file path="src/main/resources/static/index.html">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Melabor Ã‚Â· Investing, explained for Malaysian students</title>
+  <meta name="description" content="Learn how investing works, compare Malaysian options, project returns and ask Melaboss.">
+  <meta name="theme-color" content="#FAFAFA">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/globals.css">
+  <script src="/globals.js" defer></script>
+  <script src="/index.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="brand" href="/"><img class="brand-logo" src="/logo.webp" alt="Melabor" width="1200" height="253"></a>
+      <nav class="site-nav" aria-label="Primary">
+        <button id="menu-button" type="button" class="menu-button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu" aria-expanded="false">
+          <span class="menu-lines" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span>Menu</span>
+        </button>
+        <ul id="site-menu" class="site-menu" popover="auto">
+          <li><a class="nav-link" href="/" aria-current="page">Home</a></li>
+          <li><a class="nav-link" href="/library">Library</a></li>
+          <li><a class="nav-link" href="/roi">ROI</a></li>
+          <li><a class="nav-link" href="/compare">Compare</a></li>
+          <li><a class="nav-link" href="/recommend">Recommend</a></li>
+          <li><a class="nav-link" href="/chatbot">Ask Melaboss</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero__inner">
+        <img class="hero-logo" src="/logo.webp" alt="Melabor" width="1200" height="253">
+        <h1 id="hero-title" class="text-hero" style="margin-top:12px">Investing, explained for Malaysian students.</h1>
+        <p class="text-lead" style="margin:16px auto 0;max-width:38rem">Explore real products, compare what matters, project your own plan and ask questions in plain language. No jargon, no account required.</p>
+        <div class="hero__actions">
+          <a class="btn btn-primary" href="/library">Explore the library</a>
+          <a class="btn btn-secondary" href="/chatbot">Ask Melaboss</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="home-section reveal" aria-labelledby="features-title">
+      <div class="home-section__inner">
+        <div class="showcase-head">
+          <p class="eyebrow">Five tools</p>
+          <h2 id="features-title">One clearer picture of your money.</h2>
+          <p class="text-lead">Explore, compare and project without the jargon. Each tool does one job and keeps the numbers honest.</p>
+        </div>
+
+        <div class="feature-grid feature-grid--home showcase-grid">
+          <a class="showcase-tile showcase-tile--library hoverable" href="/library">
+            <div class="showcase-tile__copy">
+              <p class="showcase-kicker">Library</p>
+              <h3 class="showcase-title">Every option, in one place.</h3>
+              <p class="showcase-copy">Savings, unit trusts, gold, funds and ETFs with returns, risk and eligibility beside each other.</p>
+              <span class="showcase-link">Explore the library <svg class="icon icon--sm" aria-hidden="true"><use href="/icons.svg#chevron-right"></use></svg></span>
+            </div>
+            <div class="showcase-tile__art art-stack" aria-hidden="true">
+              <div class="mini-invest-card mini-invest-card--one"><span>Gold</span><strong>3–9%</strong><small>Medium risk</small></div>
+              <div class="mini-invest-card mini-invest-card--two"><span>ASB</span><strong>5–6%</strong><small>Low risk</small></div>
+              <div class="mini-invest-card mini-invest-card--three"><span>ETF</span><strong>8–12%</strong><small>Higher risk</small></div>
+            </div>
+          </a>
+
+          <a class="showcase-tile showcase-tile--roi hoverable" href="/roi">
+            <div class="showcase-tile__copy">
+              <p class="showcase-kicker">ROI projector</p>
+              <h3 class="showcase-title">See where your money could go.</h3>
+              <p class="showcase-copy">Try an equal monthly plan or set every month yourself, then watch the range update as you type.</p>
+              <span class="showcase-link">Project your returns <svg class="icon icon--sm" aria-hidden="true"><use href="/icons.svg#chevron-right"></use></svg></span>
+            </div>
+            <div class="showcase-tile__art" aria-hidden="true">
+              <div class="art-chart">
+                <svg viewBox="0 0 300 130" role="presentation">
+                  <g style="stroke:var(--line);stroke-width:1">
+                    <line x1="0" y1="28" x2="300" y2="28"></line>
+                    <line x1="0" y1="58" x2="300" y2="58"></line>
+                    <line x1="0" y1="88" x2="300" y2="88"></line>
+                    <line x1="0" y1="118" x2="300" y2="118"></line>
+                  </g>
+                  <path d="M0 116 C40 112, 62 96, 100 90 S160 72, 200 54 S260 34, 300 22" style="fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round"></path>
+                  <path d="M0 120 C40 116, 62 104, 100 98 S160 82, 200 66 S260 50, 300 40" style="fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:4 4"></path>
+                  <circle cx="300" cy="22" r="4" style="fill:var(--accent)"></circle>
+                </svg>
+              </div>
+            </div>
+          </a>
+
+          <a class="showcase-tile showcase-tile--compare hoverable" href="/compare">
+            <div class="showcase-tile__copy">
+              <p class="showcase-kicker">Compare</p>
+              <h3 class="showcase-title">The numbers, side by side.</h3>
+              <p class="showcase-copy">Put two or three options next to each other and see the better value for every rankable row.</p>
+              <span class="showcase-link">Compare options <svg class="icon icon--sm" aria-hidden="true"><use href="/icons.svg#chevron-right"></use></svg></span>
+            </div>
+            <div class="showcase-tile__art" aria-hidden="true">
+              <div class="art-compare">
+                <div class="art-compare__col">
+                  <p class="art-compare__title">ASB</p>
+                  <div class="art-compare__row">RM10</div>
+                  <div class="art-compare__row is-best">5–6%</div>
+                  <div class="art-compare__row is-best">Low</div>
+                </div>
+                <div class="art-compare__col">
+                  <p class="art-compare__title">Gold</p>
+                  <div class="art-compare__row">RM100</div>
+                  <div class="art-compare__row">3–9%</div>
+                  <div class="art-compare__row">Medium</div>
+                </div>
+              </div>
+            </div>
+          </a>
+
+          <a class="showcase-tile showcase-tile--recommend hoverable" href="/recommend">
+            <div class="showcase-tile__copy">
+              <p class="showcase-kicker">Recommend</p>
+              <h3 class="showcase-title">A starting split, explained.</h3>
+              <p class="showcase-copy">Answer six short questions and get an educational mix across risk-free cash, ASB and gold.</p>
+              <span class="showcase-link">Find your split <svg class="icon icon--sm" aria-hidden="true"><use href="/icons.svg#chevron-right"></use></svg></span>
+            </div>
+            <div class="showcase-tile__art art-recommend" aria-hidden="true">
+              <div class="art-donut"><span>40%</span></div>
+              <div class="art-legend">
+                <span><i style="background:var(--teal)"></i>Risk-free cash</span>
+                <span><i style="background:var(--accent)"></i>ASB</span>
+                <span><i style="background:var(--r3)"></i>Gold</span>
+              </div>
+            </div>
+          </a>
+
+          <a class="showcase-tile showcase-tile--chat showcase-tile--wide hoverable" href="/chatbot">
+            <div class="showcase-tile__copy">
+              <p class="showcase-kicker">Ask Melaboss</p>
+              <h3 class="showcase-title">Ask anything about investing.</h3>
+              <p class="showcase-copy">A focused chat for the library, risk and where to start learning, with an offline fallback when the AI is unavailable.</p>
+              <span class="showcase-link">Start a conversation <svg class="icon icon--sm" aria-hidden="true"><use href="/icons.svg#chevron-right"></use></svg></span>
+            </div>
+            <div class="showcase-tile__art art-chat" aria-hidden="true">
+              <div class="art-chat__bubble art-chat__bubble--user">What is ASB?</div>
+              <div class="art-chat__bubble art-chat__bubble--assistant">A low-risk unit trust with a fixed RM1 price and annual dividends.</div>
+              <div class="art-chat__composer">Ask Melaboss...</div>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
+    <section id="how-it-works" class="home-section reveal" aria-labelledby="how-title" style="background:var(--surface-2)">
+      <div class="home-section__inner">
+        <p class="eyebrow">How it works</p>
+        <h2 id="how-title" style="margin-top:12px">Learn in three calm steps.</h2>
+
+        <div id="step-strip" class="step-strip">
+          <svg class="step-line" viewBox="0 0 1200 2" aria-hidden="true" preserveAspectRatio="none"><path pathLength="1" d="M0 1h1200"></path></svg>
+          <div class="step">
+            <span class="step__number" aria-hidden="true">1</span>
+            <h3 class="text-h3">Explore</h3>
+            <p class="small" style="margin-top:4px">Browse the library and read the detail behind each product.</p>
+          </div>
+          <div class="step">
+            <span class="step__number" aria-hidden="true">2</span>
+            <h3 class="text-h3">Compare and project</h3>
+            <p class="small" style="margin-top:4px">Put options side by side, then test a contribution plan over time.</p>
+          </div>
+          <div class="step">
+            <span class="step__number" aria-hidden="true">3</span>
+            <h3 class="text-h3">Decide with Melaboss</h3>
+            <p class="small" style="margin-top:4px">Ask questions and get an educational split that matches your answers.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="disclaimer" class="home-section reveal" aria-labelledby="disclaimer-title">
+      <div class="home-section__inner">
+        <div class="disclaimer-strip">
+          <svg class="icon icon--lg" aria-hidden="true"><use href="/icons.svg#shield"></use></svg>
+          <div>
+            <h2 id="disclaimer-title" class="text-h3">Educational tool only</h2>
+            <p style="margin-top:6px">Melabor is not a licensed financial adviser. It cannot open accounts, pick a product for your personal situation, or guarantee returns. Speak to a licensed adviser before making a financial decision.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer__inner">
+      <p>Educational estimates for Malaysian students. Not licensed financial advice. Returns are not guaranteed.</p>
+      <p style="margin-top:4px">Saved investments and sketches are stored in plain text on this server so they reload after a restart.</p>
+    </div>
+  </footer>
+</body>
+</html>
+</file>
+
+<file path="src/main/resources/static/index.js">
+(function () {
+  function animateSteps() {
+    const strip = document.getElementById('step-strip');
+    if (!strip) {
+      return;
+    }
+    if (window.prefersReducedMotion.matches || !('IntersectionObserver' in window)) {
+      strip.classList.add('is-visible');
+      return;
+    }
+    const observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          strip.classList.add('is-visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.35 });
+    observer.observe(strip);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', animateSteps);
+  } else {
+    animateSteps();
+  }
+})();
+</file>
+
+</files>

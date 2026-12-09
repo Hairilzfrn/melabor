@@ -1,0 +1,2 @@
+# timestamp|amount|profile|score|riskFreeAmt|asbAmt|goldAmt
+2026-12-08T01:18:17|1000.00|MODERATE|14|300|450|250

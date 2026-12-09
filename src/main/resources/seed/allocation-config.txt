@@ -1,0 +1,4 @@
+# profile|minScore|maxScore|riskFreePct|asbPct|tabungHajiPct|goldPct
+CONSERVATIVE|6|9|40|35|20|5
+MODERATE|10|14|20|35|25|20
+AGGRESSIVE|15|18|10|25|25|40

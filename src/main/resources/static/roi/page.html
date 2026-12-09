@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ROI projection · Melabor</title>
+  <meta name="description" content="Project the possible growth of a Malaysian student investment with equal or month-by-month contributions.">
+  <meta name="theme-color" content="#FAFAFA">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/globals.css">
+  <script src="/globals.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="brand" href="/"><img class="brand-logo" src="/logo.webp" alt="Melabor" width="1200" height="253"></a>
+      <nav class="site-nav" aria-label="Primary">
+        <button id="menu-button" type="button" class="menu-button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu" aria-expanded="false">
+          <span class="menu-lines" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span>Menu</span>
+        </button>
+        <ul id="site-menu" class="site-menu" popover="auto">
+          <li><a class="nav-link" href="/">Home</a></li>
+          <li><a class="nav-link" href="/library">Library</a></li>
+          <li><a class="nav-link" href="/roi" aria-current="page">ROI</a></li>
+          <li><a class="nav-link" href="/compare">Compare</a></li>
+          <li><a class="nav-link" href="/recommend">Recommend</a></li>
+          <li><a class="nav-link" href="/chatbot">Ask Melaboss</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="page">
+    <section class="page-head" aria-labelledby="roi-title">
+      <p class="eyebrow">ROI</p>
+      <h1 id="roi-title" class="text-h1">Project your returns</h1>
+      <p class="text-lead">Choose an investment and a contribution plan. The chart updates as you type, showing a conservative, average and best-case path from the recorded return band.</p>
+    </section>
+
+    <p id="roi-status" role="status" aria-live="polite" class="sr-only"></p>
+
+    <div class="split section">
+      <section class="card" aria-labelledby="roi-form-title">
+        <h2 id="roi-form-title" class="text-h2">Projection inputs</h2>
+        <form id="roi-form" class="stack" style="margin-top:16px">
+          <div class="field">
+            <label for="roi-investment" class="label">Investment</label>
+            <select id="roi-investment" name="id" required class="select">
+              <option value="">Loading investments...</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <span class="label" id="mode-label">Contribution mode</span>
+            <div class="mode-toggle" role="radiogroup" aria-labelledby="mode-label">
+              <label><input type="radio" name="mode" value="equal" checked><span>Equal monthly</span></label>
+              <label><input type="radio" name="mode" value="custom"><span>Custom by month</span></label>
+            </div>
+          </div>
+
+          <div id="equal-panel" class="mode-panel field">
+            <label for="roi-monthly" class="label">Monthly contribution (RM)</label>
+            <input id="roi-monthly" name="monthly" type="number" min="0" max="10000000" step="any" value="200" inputmode="decimal" class="input mono-num">
+            <p class="hint">Use 0 for a one-off amount.</p>
+          </div>
+
+          <div id="custom-panel" class="mode-panel" hidden>
+            <span class="label">Contribution by calendar month (RM)</span>
+            <div class="month-grid" style="margin-top:8px">
+              <label class="month-field"><span>Jan</span><input type="number" id="roi-jan" name="jan" min="0" max="10000000" step="any" value="200" inputmode="decimal"></label>
+              <label class="month-field"><span>Feb</span><input type="number" id="roi-feb" name="feb" min="0" max="10000000" step="any" value="200" inputmode="decimal"></label>
+              <label class="month-field"><span>Mar</span><input type="number" id="roi-mar" name="mar" min="0" max="10000000" step="any" value="150" inputmode="decimal"></label>
+              <label class="month-field"><span>Apr</span><input type="number" id="roi-apr" name="apr" min="0" max="10000000" step="any" value="150" inputmode="decimal"></label>
+              <label class="month-field"><span>May</span><input type="number" id="roi-may" name="may" min="0" max="10000000" step="any" value="200" inputmode="decimal"></label>
+              <label class="month-field"><span>Jun</span><input type="number" id="roi-jun" name="jun" min="0" max="10000000" step="any" value="0" inputmode="decimal"></label>
+              <label class="month-field"><span>Jul</span><input type="number" id="roi-jul" name="jul" min="0" max="10000000" step="any" value="300" inputmode="decimal"></label>
+              <label class="month-field"><span>Aug</span><input type="number" id="roi-aug" name="aug" min="0" max="10000000" step="any" value="200" inputmode="decimal"></label>
+              <label class="month-field"><span>Sep</span><input type="number" id="roi-sep" name="sep" min="0" max="10000000" step="any" value="200" inputmode="decimal"></label>
+              <label class="month-field"><span>Oct</span><input type="number" id="roi-oct" name="oct" min="0" max="10000000" step="any" value="200" inputmode="decimal"></label>
+              <label class="month-field"><span>Nov</span><input type="number" id="roi-nov" name="nov" min="0" max="10000000" step="any" value="200" inputmode="decimal"></label>
+              <label class="month-field"><span>Dec</span><input type="number" id="roi-dec" name="dec" min="0" max="10000000" step="any" value="400" inputmode="decimal"></label>
+            </div>
+            <p class="hint" style="margin-top:8px">The twelve-month pattern repeats for horizons longer than a year.</p>
+          </div>
+
+          <div class="field">
+            <label for="roi-months" class="label">Months</label>
+            <input id="roi-months" name="months" type="number" min="1" max="600" step="1" value="36" inputmode="numeric" required class="input mono-num">
+            <p class="hint">1 to 600 months. 36 months is three years.</p>
+            <div class="cluster" style="margin-top:8px" role="group" aria-label="Quick horizon">
+              <button type="button" data-months="12" class="btn btn-secondary btn-sm">1 year</button>
+              <button type="button" data-months="36" class="btn btn-secondary btn-sm">3 years</button>
+              <button type="button" data-months="60" class="btn btn-secondary btn-sm">5 years</button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">Project growth</button>
+          <p id="roi-error" role="alert" hidden class="text-small error-text"></p>
+        </form>
+        <p class="footnote">This is a mathematical projection, not a forecast. Market-linked products can lose value.</p>
+      </section>
+
+      <section id="roi-results" aria-labelledby="roi-result-title" aria-busy="true">
+        <h2 id="roi-result-title" class="sr-only">Projection results</h2>
+        <div id="roi-summary" class="grid-2"></div>
+
+        <figure class="chart-card">
+          <figcaption>
+            <h2 id="roi-chart-title" class="text-h2">Projected value</h2>
+            <p id="roi-chart-desc" class="small" style="margin-top:4px">Choose an investment, then project its growth.</p>
+          </figcaption>
+          <div id="roi-chart-wrap" class="chart-wrap">
+            <p class="small">Loading projection...</p>
+          </div>
+          <ul class="chart-legend" aria-label="Chart legend">
+            <li><span class="swatch swatch-invested" aria-hidden="true"></span>Invested (dashed)</li>
+            <li><span class="swatch swatch-conservative" aria-hidden="true"></span>Conservative (dotted)</li>
+            <li><span class="swatch swatch-average" aria-hidden="true"></span>Average (solid)</li>
+            <li><span class="swatch swatch-best" aria-hidden="true"></span>Best case (solid)</li>
+          </ul>
+        </figure>
+
+        <details class="disclosure">
+          <summary>View projected data table</summary>
+          <div id="roi-table" style="margin-top:12px"></div>
+        </details>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer__inner">
+      <p>Educational estimates for Malaysian students. Not licensed financial advice. Returns are not guaranteed.</p>
+      <p style="margin-top:4px">Saved investments and sketches are stored in plain text on this server so they reload after a restart.</p>
+    </div>
+  </footer>
+
+  <script src="/roi/page.js" defer></script>
+</body>
+</html>

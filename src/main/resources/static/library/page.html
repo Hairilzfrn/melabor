@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Investment library · Melabor</title>
+  <meta name="description" content="Explore Malaysian student investment options such as ASB, gold, ETFs and cash funds.">
+  <meta name="theme-color" content="#FAFAFA">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/globals.css">
+  <script src="/globals.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="brand" href="/"><img class="brand-logo" src="/logo.webp" alt="Melabor" width="1200" height="253"></a>
+      <nav class="site-nav" aria-label="Primary">
+        <button id="menu-button" type="button" class="menu-button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu" aria-expanded="false">
+          <span class="menu-lines" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span>Menu</span>
+        </button>
+        <ul id="site-menu" class="site-menu" popover="auto">
+          <li><a class="nav-link" href="/">Home</a></li>
+          <li><a class="nav-link" href="/library" aria-current="page">Library</a></li>
+          <li><a class="nav-link" href="/roi">ROI</a></li>
+          <li><a class="nav-link" href="/compare">Compare</a></li>
+          <li><a class="nav-link" href="/recommend">Recommend</a></li>
+          <li><a class="nav-link" href="/chatbot">Ask Melaboss</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="page">
+    <section class="page-head" aria-labelledby="library-title">
+      <p class="eyebrow">Library</p>
+      <h1 id="library-title" class="text-h1">Investment library</h1>
+      <p class="text-lead">Explore savings, unit trusts, gold, funds and ETFs available to Malaysian students. Every figure reloads from plain text after a restart.</p>
+    </section>
+
+    <section class="card section" aria-labelledby="filters-title">
+      <div class="section-head">
+        <h2 id="filters-title" class="text-h3">Find an investment</h2>
+        <button id="reset-filters" type="button" class="btn btn-secondary btn-sm">Reset filters</button>
+      </div>
+      <form id="filters" class="filters-grid" style="margin-top:16px">
+        <div class="field">
+          <label for="search" class="label">Search</label>
+          <input id="search" name="q" type="search" autocomplete="off" spellcheck="false" placeholder="Name, platform or group" class="input">
+        </div>
+        <div class="field">
+          <label for="category" class="label">Category</label>
+          <select id="category" name="category" class="select">
+            <option value="all">All categories</option>
+            <option value="unit trust">Unit trust</option>
+            <option value="savings">Savings and fixed deposit</option>
+            <option value="money market">Money market</option>
+            <option value="gold">Gold</option>
+            <option value="equity fund">Equity fund</option>
+            <option value="etf">ETF</option>
+            <option value="crypto">Crypto</option>
+          </select>
+        </div>
+        <label class="filter-toggle"><input id="shariah-only" type="checkbox" class="checkbox">Shariah only</label>
+        <label class="filter-toggle"><input id="saved-only" type="checkbox" class="checkbox">Saved only</label>
+      </form>
+    </section>
+
+    <div class="between section" style="margin-bottom:12px">
+      <p id="result-count" role="status" aria-live="polite" class="small">Loading investments...</p>
+    </div>
+    <p id="library-status" role="status" aria-live="polite" class="sr-only"></p>
+
+    <section aria-labelledby="results-title">
+      <h2 id="results-title" class="sr-only">Investment results</h2>
+      <div id="investment-grid" class="card-grid" aria-busy="true"></div>
+
+      <div id="empty-state" hidden class="empty-state">
+        <h2 class="text-h3">Nothing matches those filters</h2>
+        <p class="small" style="margin-top:4px">Try a different search, category or clear the saved-only filter.</p>
+      </div>
+
+      <div id="error-state" hidden class="error-state" role="alert">
+        <h2 class="text-h3">The library could not load</h2>
+        <p class="small" style="margin-top:4px" data-error-message>Check that the server is running, then try again.</p>
+        <button id="retry-load" type="button" class="btn btn-primary" style="margin-top:16px">Try again</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer__inner">
+      <p>Educational estimates for Malaysian students. Not licensed financial advice. Returns are not guaranteed.</p>
+      <p style="margin-top:4px">Saved investments and sketches are stored in plain text on this server so they reload after a restart.</p>
+    </div>
+  </footer>
+
+  <dialog id="detail-dialog" aria-labelledby="detail-title">
+    <div id="detail-body"></div>
+  </dialog>
+
+  <script src="/library/page.js" defer></script>
+</body>
+</html>

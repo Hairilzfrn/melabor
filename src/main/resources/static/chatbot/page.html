@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ask Melaboss · Melabor</title>
+  <meta name="description" content="Ask Melaboss an educational question about the Malaysian student investment library.">
+  <meta name="theme-color" content="#FAFAFA">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/globals.css">
+  <script src="/globals.js" defer></script>
+</head>
+<body class="chat-body">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="brand" href="/"><img class="brand-logo" src="/logo.webp" alt="Melabor" width="1200" height="253"></a>
+      <nav class="site-nav" aria-label="Primary">
+        <button id="menu-button" type="button" class="menu-button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu" aria-expanded="false">
+          <span class="menu-lines" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span>Menu</span>
+        </button>
+        <ul id="site-menu" class="site-menu" popover="auto">
+          <li><a class="nav-link" href="/">Home</a></li>
+          <li><a class="nav-link" href="/library">Library</a></li>
+          <li><a class="nav-link" href="/roi">ROI</a></li>
+          <li><a class="nav-link" href="/compare">Compare</a></li>
+          <li><a class="nav-link" href="/recommend">Recommend</a></li>
+          <li><a class="nav-link" href="/chatbot" aria-current="page">Ask Melaboss</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="chat-page">
+    <section id="chat-intro" class="chat-intro" aria-labelledby="chatbot-title">
+      <p class="eyebrow">Melaboss</p>
+      <h1 id="chatbot-title" class="text-h1" style="margin-top:4px">Ask Melaboss</h1>
+      <p class="small" style="margin-top:6px">Questions about the library, risk or where to start learning. Every reply is logged to data/ai_log.txt.</p>
+      <aside class="chat-disclaimer" aria-label="Important disclaimer">
+        <strong>Educational tool only.</strong> Melaboss is not a licensed financial adviser. It cannot open accounts, recommend a specific product for your personal situation, or guarantee returns.
+      </aside>
+    </section>
+
+    <div id="suggested-prompts" class="chat-chips" aria-label="Suggested questions">
+      <button type="button" class="chip" data-prompt="How does ASB work?">How does ASB work?</button>
+      <button type="button" class="chip" data-prompt="Is gold safer than ASB?">Is gold safer than ASB?</button>
+      <button type="button" class="chip" data-prompt="What is a money market fund?">What is a money market fund?</button>
+      <button type="button" class="chip" data-prompt="I have RM200 a month. What should I learn first?">I have RM200 a month. What should I learn first?</button>
+    </div>
+
+    <section id="chat-log" class="chat-log is-welcome" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation with Melaboss">
+      <article class="chat-message chat-assistant">
+        <span class="chat-avatar" aria-hidden="true"><svg class="icon icon--sm"><use href="/icons.svg#sparkles"></use></svg></span>
+        <h2 class="sr-only">Melaboss</h2>
+        <div class="chat-bubble">Hi, I am Melaboss. Ask me about the investments in this library, how risk works, or where to start learning. I give educational information only, not licensed financial advice.</div>
+      </article>
+    </section>
+
+    <div class="chat-composer-wrap">
+      <form id="chat-form">
+        <label for="chat-message" class="sr-only">Your question</label>
+        <div class="chat-composer">
+          <textarea id="chat-message" name="message" rows="1" maxlength="1000" required placeholder="Ask about an investment or how risk works..." class="textarea"></textarea>
+          <button id="chat-send" type="submit" class="chat-send" title="Send">
+            <svg class="icon icon--sm" aria-hidden="true"><use href="/icons.svg#send"></use></svg>
+            <span class="sr-only">Send</span>
+          </button>
+        </div>
+        <div class="chat-meta">
+          <span id="chat-status" role="status" aria-live="polite">Up to 1,000 characters. Enter sends, Shift+Enter adds a line.</span>
+          <span id="char-count" aria-hidden="true">0 / 1000</span>
+        </div>
+        <p id="chat-error" role="alert" hidden class="text-small error-text" style="padding:4px 12px 0"></p>
+      </form>
+    </div>
+  </main>
+
+  <script src="/chatbot/page.js" defer></script>
+</body>
+</html>

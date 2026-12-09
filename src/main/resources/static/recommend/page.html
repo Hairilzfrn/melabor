@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Personalised suggestion · Melabor</title>
+  <meta name="description" content="Answer six questions and get an educational RM split across risk-free cash, ASB and gold.">
+  <meta name="theme-color" content="#FAFAFA">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/globals.css">
+  <script src="/globals.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="brand" href="/"><img class="brand-logo" src="/logo.webp" alt="Melabor" width="1200" height="253"></a>
+      <nav class="site-nav" aria-label="Primary">
+        <button id="menu-button" type="button" class="menu-button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu" aria-expanded="false">
+          <span class="menu-lines" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span>Menu</span>
+        </button>
+        <ul id="site-menu" class="site-menu" popover="auto">
+          <li><a class="nav-link" href="/">Home</a></li>
+          <li><a class="nav-link" href="/library">Library</a></li>
+          <li><a class="nav-link" href="/roi">ROI</a></li>
+          <li><a class="nav-link" href="/compare">Compare</a></li>
+          <li><a class="nav-link" href="/recommend" aria-current="page">Recommend</a></li>
+          <li><a class="nav-link" href="/chatbot">Ask Melaboss</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="page">
+    <section class="page-head" aria-labelledby="recommend-title">
+      <p class="eyebrow">Recommend</p>
+      <h1 id="recommend-title" class="text-h1">A split that fits your risk</h1>
+      <p class="text-lead">Enter an amount and answer six short questions. The split is interpolated from your score and rounded to the nearest RM5 across risk-free cash, ASB and gold.</p>
+    </section>
+
+    <div class="split split--wide section">
+      <form id="quiz-form" class="card" aria-labelledby="quiz-title">
+        <h2 id="quiz-title" class="text-h2">Your details</h2>
+
+        <div class="field" style="margin-top:16px">
+          <label for="amount" class="label">Amount to invest (RM)</label>
+          <input id="amount" name="amount" type="number" min="10" max="10000000" step="any" value="1000" inputmode="decimal" required class="input mono-num">
+          <p class="hint">Minimum RM10. Each bucket is rounded to the nearest RM5.</p>
+        </div>
+
+        <fieldset style="border:0;padding:0;margin:24px 0 0">
+          <legend class="text-h2">Risk quiz</legend>
+          <p class="small" style="margin-top:4px">Choose the answer that fits you best. There are no wrong answers.</p>
+          <div id="questions" style="display:grid;gap:16px;margin-top:12px"></div>
+        </fieldset>
+
+        <button id="quiz-submit" type="submit" class="btn btn-primary btn-block" style="margin-top:24px" disabled>Get my suggestion</button>
+        <p id="quiz-error" role="alert" hidden class="text-small error-text" style="margin-top:12px"></p>
+      </form>
+
+      <section id="result-section" class="card result-panel" aria-labelledby="result-title">
+        <h2 id="result-title" class="text-h2">Your suggested split</h2>
+        <div id="result-empty" class="empty-state" style="margin-top:12px;padding:24px">
+          <p class="small">Answer all six questions and submit to see a suggested RM split across risk-free cash, ASB and gold.</p>
+          <div class="cluster" style="justify-content:center;margin-top:12px">
+            <span class="pill pill--tint">Risk-free cash</span>
+            <span class="pill pill--accent">ASB</span>
+            <span class="pill">Gold</span>
+          </div>
+          <p class="footnote" style="margin-top:12px">The profile badge is only a label. Your score moves the percentages smoothly between the two anchors.</p>
+        </div>
+        <div id="result-content" hidden>
+          <div class="cluster" style="margin-top:12px">
+            <span id="profile-badge" class="pill">Moderate</span>
+            <span id="result-meta" class="small"></span>
+          </div>
+          <p id="result-amount" class="text-h2 mono-num" style="margin-top:12px"></p>
+          <div id="result-bar" class="result-bar" role="img" aria-label="Allocation split"></div>
+          <div id="result-buckets" class="result-buckets"></div>
+          <p class="footnote">This is an educational allocation, not a personalised financial plan. Markets can fall and returns are not guaranteed.</p>
+        </div>
+        <p id="result-status" role="status" aria-live="polite" class="sr-only"></p>
+      </section>
+    </div>
+
+    <section class="section" aria-labelledby="history-title">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Saved data</p>
+          <h2 id="history-title" class="text-h1" style="margin-top:4px">Suggestion history</h2>
+        </div>
+        <button id="clear-history" type="button" class="btn btn-secondary btn-sm">Clear history</button>
+      </div>
+      <p id="history-status" role="status" aria-live="polite" class="small" style="margin-top:8px">Loading history...</p>
+      <div id="history-list" class="history-list"></div>
+      <div id="history-empty" hidden class="empty-state" style="margin-top:12px;padding:24px">
+        <p class="small">No suggestions have been saved yet. Your first result will appear here and in data/suggestion_history.txt.</p>
+      </div>
+      <p id="history-error" role="alert" hidden class="text-small error-text" style="margin-top:12px"></p>
+    </section>
+
+    <details class="disclosure section">
+      <summary>How the split is chosen</summary>
+      <p class="small" style="margin-top:8px">Each bucket is linearly interpolated between a fully conservative anchor and a fully aggressive anchor as your score moves from 6 to 18. The profile badge is only a label.</p>
+      <div id="config-table" class="formula-anchors"></div>
+    </details>
+  </main>
+
+  <footer class="footer">
+    <div class="footer__inner">
+      <p>Educational estimates for Malaysian students. Not licensed financial advice. Returns are not guaranteed.</p>
+      <p style="margin-top:4px">Saved investments and sketches are stored in plain text on this server so they reload after a restart.</p>
+    </div>
+  </footer>
+
+  <dialog id="clear-dialog" aria-labelledby="clear-dialog-title">
+    <div class="dialog-body">
+      <h2 id="clear-dialog-title" class="text-h2">Clear suggestion history?</h2>
+      <p class="small" style="margin-top:8px">This permanently removes <span id="clear-count">every saved suggestion</span> from data/suggestion_history.txt. It cannot be undone.</p>
+      <div class="cluster" style="margin-top:20px;justify-content:flex-end">
+        <form method="dialog"><button type="submit" class="btn btn-secondary">Cancel</button></form>
+        <button id="confirm-clear" type="button" class="btn btn-danger">Clear history</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="/recommend/page.js" defer></script>
+</body>
+</html>

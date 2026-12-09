@@ -1,0 +1,16 @@
+{
+  "name": "melabor",
+  "version": "1.0.0",
+  "description": "A Spring Boot 4 web app for Malaysian students to explore investments, project growth, compare products, get an educational risk-based split, and ask a scoped AI assistant.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs"
+}

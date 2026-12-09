@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compare investments · Melabor</title>
+  <meta name="description" content="Compare two or three Malaysian student investments side by side.">
+  <meta name="theme-color" content="#FAFAFA">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/globals.css">
+  <script src="/globals.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="brand" href="/"><img class="brand-logo" src="/logo.webp" alt="Melabor" width="1200" height="253"></a>
+      <nav class="site-nav" aria-label="Primary">
+        <button id="menu-button" type="button" class="menu-button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu" aria-expanded="false">
+          <span class="menu-lines" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span>Menu</span>
+        </button>
+        <ul id="site-menu" class="site-menu" popover="auto">
+          <li><a class="nav-link" href="/">Home</a></li>
+          <li><a class="nav-link" href="/library">Library</a></li>
+          <li><a class="nav-link" href="/roi">ROI</a></li>
+          <li><a class="nav-link" href="/compare" aria-current="page">Compare</a></li>
+          <li><a class="nav-link" href="/recommend">Recommend</a></li>
+          <li><a class="nav-link" href="/chatbot">Ask Melaboss</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="page">
+    <section class="page-head" aria-labelledby="compare-title">
+      <p class="eyebrow">Compare</p>
+      <h1 id="compare-title" class="text-h1">Compare investments</h1>
+      <p class="text-lead">Put two or three options side by side. The better value in each rankable row is highlighted; ties stay neutral.</p>
+    </section>
+
+    <form id="compare-form" class="card section">
+      <fieldset style="border:0;padding:0;margin:0">
+        <legend class="text-h2">Choose 2 to 3 investments</legend>
+        <p id="selection-count" role="status" aria-live="polite" class="small" style="margin-top:4px">Loading investments...</p>
+        <div id="compare-options" class="compare-options"></div>
+      </fieldset>
+      <div class="cluster" style="margin-top:16px">
+        <button type="submit" class="btn btn-primary">Compare selected</button>
+        <button id="compare-clear" type="button" class="btn btn-secondary">Clear selection</button>
+      </div>
+      <p id="compare-error" role="alert" hidden class="text-small error-text" style="margin-top:12px"></p>
+    </form>
+
+    <p id="compare-status" role="status" aria-live="polite" class="sr-only"></p>
+
+    <section id="compare-result" class="section" aria-labelledby="compare-result-title" hidden>
+      <h2 id="compare-result-title" class="sr-only">Comparison result</h2>
+      <div id="compare-table-wrap" class="compare-desktop"></div>
+      <div id="compare-cards" class="compare-cards"></div>
+    </section>
+
+    <div id="compare-empty" class="empty-state section">
+      <h2 class="text-h2">Pick a pair to begin</h2>
+      <p class="small" style="margin-top:4px">For example, compare ASB with a gold account to see risk and liquidity differences.</p>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer__inner">
+      <p>Educational estimates for Malaysian students. Not licensed financial advice. Returns are not guaranteed.</p>
+      <p style="margin-top:4px">Saved investments and sketches are stored in plain text on this server so they reload after a restart.</p>
+    </div>
+  </footer>
+
+  <script src="/compare/page.js" defer></script>
+</body>
+</html>
