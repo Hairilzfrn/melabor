@@ -1,2 +1,3 @@
 # timestamp|amount|profile|score|riskFreeAmt|asbAmt|goldAmt
 2026-12-08T01:18:17|1000.00|MODERATE|14|300|450|250
+2026-12-09T23:32:44|990.00|CONSERVATIVE|8|595|295|100
